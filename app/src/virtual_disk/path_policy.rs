@@ -129,7 +129,19 @@ impl HostPathPolicy {
 
             let metadata = match fs::symlink_metadata(&current) {
                 Ok(metadata) => metadata,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => break,
+                // 없는 구성요소 아래에는 링크가 있을 수 없다. 중간 구성요소가
+                // 일반 파일이면 그 아래 경로는 NotADirectory로 조회되는데,
+                // 이름 충돌(rename) 처리 흐름이 이 후보를 먼저 검사하므로
+                // 같은 이유로 검사를 마친다. 실제 생성 단계에서 파일 충돌이
+                // 처리되거나 오류로 드러난다.
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                    ) =>
+                {
+                    break
+                }
                 Err(source) => {
                     return Err(VirtualDiskError::Io {
                         operation: IoOperation::Open,
@@ -242,8 +254,23 @@ fn is_reparse_point(_metadata: &fs::Metadata) -> bool {
 mod tests {
     use super::*;
 
+    /// macOS 임시 경로는 /var→/private/var 심링크 아래에 있어 호스트 링크
+    /// 검사가 fixture 조상에서 걸린다. 제품 정책은 그대로 두고 fixture만
+    /// 실제 경로로 정규화한다. Windows canonicalize는 \\?\ 접두사를
+    /// 붙이므로 제외한다.
+    fn temp_root() -> PathBuf {
+        #[cfg(windows)]
+        {
+            std::env::temp_dir()
+        }
+        #[cfg(not(windows))]
+        {
+            fs::canonicalize(std::env::temp_dir()).expect("canonical temp dir")
+        }
+    }
+
     fn policy(max_path_units: usize) -> HostPathPolicy {
-        HostPathPolicy::new(std::env::temp_dir(), max_path_units).unwrap()
+        HostPathPolicy::new(temp_root(), max_path_units).unwrap()
     }
 
     fn entry(path: &str, attributes: GuestFileAttributes) -> GuestFileEntry {
@@ -266,7 +293,7 @@ mod tests {
             ))
             .unwrap();
 
-        assert_eq!(mapped, std::env::temp_dir().join("Users/guest/notes.txt"));
+        assert_eq!(mapped, temp_root().join("Users/guest/notes.txt"));
         assert!(mapped.starts_with(mapper.destination_root()));
     }
 
@@ -301,7 +328,16 @@ mod tests {
 
     #[test]
     fn rejects_paths_over_the_configured_limit() {
-        let mapper = policy(40);
+        // 임시 경로 길이는 OS마다 다르므로(Linux /tmp 등) 루트 길이 기준으로
+        // 제한을 잡아 어느 환경에서도 같은 조건을 검사한다.
+        let root = temp_root();
+        let limit = root
+            .as_os_str()
+            .to_string_lossy()
+            .encode_utf16()
+            .count()
+            + 8;
+        let mapper = HostPathPolicy::new(root, limit).unwrap();
         let guest_path = GuestPath::new("this-name-is-too-long.txt").unwrap();
 
         assert!(matches!(
@@ -331,5 +367,27 @@ mod tests {
             HostPathPolicy::new(std::env::temp_dir().join(".."), 260),
             Err(VirtualDiskError::UnsafePath { .. })
         ));
+    }
+
+    /// fixture 정규화가 제품 정책을 약화시키지 않았음을 확인한다: 대상 루트
+    /// 아래에 심어진 호스트 심링크를 통과하는 경로는 여전히 거부한다.
+    #[cfg(unix)]
+    #[test]
+    fn rejects_host_symlink_below_the_destination_root() {
+        let root = temp_root().join(format!(
+            "gct-path-policy-link-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("outside")).unwrap();
+        std::os::unix::fs::symlink(root.join("outside"), root.join("alias")).unwrap();
+
+        let mapper = HostPathPolicy::new(&root, 260).unwrap();
+        let guest_path = GuestPath::new("alias/notes.txt").unwrap();
+        assert!(matches!(
+            mapper.map_path(&guest_path),
+            Err(VirtualDiskError::UnsafePath { .. })
+        ));
+        let _ = fs::remove_dir_all(root);
     }
 }

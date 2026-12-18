@@ -101,7 +101,9 @@ fn launcher_gpui_register_search_select_script_cancel_edit_delete(cx: &mut TestA
         .is_empty());
         assert!(root.launcher.selected.is_none());
     });
-    cx.simulate_keystrokes("ctrl-a F i x");
+    // secondary-는 macOS에서 Cmd, 그 외에서 Ctrl이다. macOS의 ctrl-a는
+    // 전체 선택이 아니라 줄 처음으로 이동하므로 검색어를 교체하지 못한다.
+    cx.simulate_keystrokes("secondary-a F i x");
     refresh(cx);
     click_debug_element(cx, "launcher-select-0");
     click_debug_element(cx, "launcher-run");

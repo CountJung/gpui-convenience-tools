@@ -105,19 +105,23 @@ fn screenshot_global_save_and_navigation_preserve_only_preferences(cx: &mut Test
         })
     });
     refresh(cx);
-    // GPUI mock wheel만 사용하여 사이드바의 아래쪽 메뉴를 노출한다.
-    let nav = cx.debug_bounds("nav-item-스크린샷").unwrap();
-    cx.simulate_event(gpui::ScrollWheelEvent {
-        position: point(nav.origin.x + px(4.0), px(350.0)),
-        delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(-1600.0))),
-        ..Default::default()
-    });
-    refresh(cx);
+    // 스크린샷 메뉴는 Windows에서만 노출된다(NAV_TOOLS). 다른 OS에서는
+    // 메뉴가 없는 것이 정상이므로 탐색 검증은 Windows에서만 한다.
     #[cfg(target_os = "windows")]
     {
+        // GPUI mock wheel만 사용하여 사이드바의 아래쪽 메뉴를 노출한다.
+        let nav = cx.debug_bounds("nav-item-스크린샷").unwrap();
+        cx.simulate_event(gpui::ScrollWheelEvent {
+            position: point(nav.origin.x + px(4.0), px(350.0)),
+            delta: gpui::ScrollDelta::Pixels(point(px(0.0), px(-1600.0))),
+            ..Default::default()
+        });
+        refresh(cx);
         click_debug_element(cx, "nav-item-스크린샷");
         view.read_with(cx, |this, _| {
             assert_eq!(this.active_panel, ActivePanel::Screenshot)
         });
     }
+    #[cfg(not(target_os = "windows"))]
+    assert!(cx.debug_bounds("nav-item-스크린샷").is_none());
 }

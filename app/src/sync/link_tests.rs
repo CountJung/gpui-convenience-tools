@@ -3,9 +3,13 @@ use super::*;
 fn fixture(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     let root = std::env::temp_dir().join(format!("gct-links-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("src")).unwrap();
+    // macOS 임시 경로의 /var 심링크 조상에 대상 링크 검사가 걸리지 않도록
+    // fixture만 실제 경로로 정규화한다(Windows는 \\?\ 접두사 때문에 제외).
+    #[cfg(not(windows))]
+    let root = fs::canonicalize(&root).unwrap();
     let source = root.join("src");
     let target = root.join("dst");
-    fs::create_dir_all(&source).unwrap();
     (root, source, target)
 }
 
@@ -161,6 +165,34 @@ fn rejects_a_junction_above_a_new_destination_root() {
     let junction = root.join("alias");
     symlink_dir(&outside, &junction).unwrap();
     let target = junction.join("new-target");
+    let result = run_sync_job_with_control(
+        &job(&src, &target, SymlinkMode::Skip),
+        &mut SyncControl::new(),
+    );
+    assert!(
+        result
+            .failures
+            .iter()
+            .any(|failure| failure.reason.contains("대상 경로에 링크")),
+        "{:?}",
+        result.failures
+    );
+    assert!(!outside.join("new-target").exists());
+    let _ = fs::remove_dir_all(root);
+}
+
+/// fixture 정규화가 제품 정책을 약화시키지 않았음을 확인한다: 사용자가 지정한
+/// 대상 루트 위쪽 심링크를 통과하는 쓰기는 여전히 거부한다.
+#[cfg(unix)]
+#[test]
+fn rejects_a_symlink_above_a_new_destination_root() {
+    let (root, src, _) = fixture("parent-symlink");
+    fs::write(src.join("data.txt"), b"inside").unwrap();
+    let outside = root.join("outside");
+    fs::create_dir_all(&outside).unwrap();
+    let alias = root.join("alias");
+    std::os::unix::fs::symlink(&outside, &alias).unwrap();
+    let target = alias.join("new-target");
     let result = run_sync_job_with_control(
         &job(&src, &target, SymlinkMode::Skip),
         &mut SyncControl::new(),

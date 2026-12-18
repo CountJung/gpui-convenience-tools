@@ -18,7 +18,9 @@ fn timestamp_buttons_convert_both_directions_and_report_invalid_input(cx: &mut T
     reach(cx, "timestamp-epoch");
     click_debug_element(cx, "timestamp-epoch");
     // The reverse action must replace this noncanonical spelling, not pass on stale input.
-    cx.simulate_keystrokes("ctrl-a 0 1");
+    // secondary-는 macOS에서 Cmd, 그 외에서 Ctrl이다. macOS의 ctrl-a는
+    // 전체 선택이 아니라 줄 처음으로 이동해 기본값 앞에 숫자가 붙는다.
+    cx.simulate_keystrokes("secondary-a 0 1");
     refresh(cx);
     reach(cx, "timestamp-to-date");
     click_debug_element(cx, "timestamp-to-date");
@@ -44,7 +46,7 @@ fn timestamp_buttons_convert_both_directions_and_report_invalid_input(cx: &mut T
         assert_eq!(input.read(cx).value(), "1");
     });
     click_debug_element(cx, "timestamp-epoch");
-    cx.simulate_keystrokes("ctrl-a b a d");
+    cx.simulate_keystrokes("secondary-a b a d");
     refresh(cx);
     reach(cx, "timestamp-to-date");
     click_debug_element(cx, "timestamp-to-date");

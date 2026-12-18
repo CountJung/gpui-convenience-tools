@@ -199,7 +199,9 @@ fn process_monitor_sort_interval_search_and_transient_state(cx: &mut TestAppCont
         root.process_monitor.interval_input.clone().unwrap()
     });
     cx.update(|window, cx| interval.update(cx, |state, cx| state.focus(window, cx)));
-    cx.simulate_keystrokes("ctrl-a 1 1");
+    // secondary-는 macOS에서 Cmd, 그 외에서 Ctrl이다. macOS의 ctrl-a는
+    // 전체 선택이 아니라 줄 처음으로 이동해 기존 값 앞에 숫자가 붙는다.
+    cx.simulate_keystrokes("secondary-a 1 1");
     refresh(cx);
     assert_eq!(
         view.read_with(cx, |root, _| root
@@ -208,7 +210,7 @@ fn process_monitor_sort_interval_search_and_transient_state(cx: &mut TestAppCont
             .refresh_interval_secs),
         11
     );
-    cx.simulate_keystrokes("ctrl-a 0");
+    cx.simulate_keystrokes("secondary-a 0");
     refresh(cx);
     view.read_with(cx, |root, _| {
         assert_eq!(root.process_monitor.config.refresh_interval_secs, 11);
@@ -247,7 +249,7 @@ fn process_monitor_preferences_save_and_reopen_without_search_or_snapshot(cx: &m
         root.process_monitor.interval_input.clone().unwrap()
     });
     cx.update(|window, cx| interval.update(cx, |state, cx| state.focus(window, cx)));
-    cx.simulate_keystrokes("ctrl-a 1 7");
+    cx.simulate_keystrokes("secondary-a 1 7");
     refresh(cx);
     view.update(cx, |root, _| {
         root.sync.external_side_effects_enabled = false;
