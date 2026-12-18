@@ -34,12 +34,12 @@ fn draft(view: &Entity<AppRoot>, cx: &mut VisualTestContext, name: &str, path: &
                 .name
                 .as_ref()
                 .unwrap()
-                .update(cx, |s, cx| s.set_value(name.to_owned(), window, cx));
+                .update(cx, |s, cx| s.replace_all(name.to_owned(), window, cx));
             root.launcher
                 .path
                 .as_ref()
                 .unwrap()
-                .update(cx, |s, cx| s.set_value(path.to_owned(), window, cx));
+                .update(cx, |s, cx| s.replace_all(path.to_owned(), window, cx));
         })
     });
     refresh(cx);
@@ -341,7 +341,8 @@ fn launcher_gpui_sidebar_navigation_and_background_tick_without_panel_entry(
     });
     cx.run_until_parked();
     tx.send(Err(LauncherError::StartFailed)).unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    // background executor 타이머는 결정적 시계 기준이라 실제 sleep으로는 진행되지 않는다.
+    cx.cx.background_executor.advance_clock(std::time::Duration::from_millis(300));
     cx.run_until_parked();
     view.read_with(cx, |root, _| {
         assert_eq!(

@@ -354,7 +354,7 @@ fn screenshot_gpui_settings_restore_without_image_history(cx: &mut TestAppContex
     let folder = view.read_with(cx, |this, _| this.screenshot.folder_input.clone().unwrap());
     let path = crate::config::data_dir().to_string_lossy().into_owned();
     cx.update(|window, cx| {
-        folder.update(cx, |input, cx| input.set_value(path.clone(), window, cx))
+        folder.update(cx, |input, cx| input.replace_all(path.clone(), window, cx))
     });
     refresh(cx);
     let config = crate::config::load_config().unwrap().unwrap();

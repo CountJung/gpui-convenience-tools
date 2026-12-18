@@ -97,7 +97,7 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
     let input = view.read_with(cx, |view, _| view.openssl.input.clone().unwrap());
     cx.update(|window, cx| input.update(cx, |state, cx| state.set_value(cipher, window, cx)));
     cx.update(|window, cx| {
-        passphrase.update(cx, |state, cx| state.set_value("wrong-code", window, cx))
+        passphrase.update(cx, |state, cx| state.replace_all("wrong-code", window, cx))
     });
     refresh(cx);
     reach(cx, "openssl-decode");

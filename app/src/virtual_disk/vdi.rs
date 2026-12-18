@@ -679,7 +679,7 @@ mod tests {
             .write(true)
             .open(&path)
             .unwrap()
-            .set_len(2048)
+            .set_len(2049)
             .unwrap();
 
         let mut buffer = [0u8; 1];
