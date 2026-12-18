@@ -470,6 +470,19 @@ Claude Code까지 `IDE`로 묶어 실제 화면 검증을 금지하고 있었다
 - GPUI 자체 테스트 4종·엔진 테스트 3종 추가. 실제 앱에서 12,000개 파일로 진행 표시·중지를
   검증(중지 시 2,067/12,000에서 멈추고 `복사 2067건 … — 중지됨` 기록)
 
+<a id="k001-close"></a>
+
+### 2026-12-18 — macOS 확장 범위 종료
+
+사용자가 [GitHub의 DMG 패키징 결과](VERIFICATION_RECORDS.md#k001-evidence)를 확인하고
+추가 확장을 종료했다. 아래 범위 제외 항목은 구현 완료가 아니다.
+
+- K-001 — DMG 패키징 사용자 확인 완료로 수용 종료.
+- K-002 — 메뉴 막대 상주 계획 취소.
+- K-003 — `launchd` 로그온 자동 시작 계획 취소.
+- K-004 — 전용 `.icns` 앱 아이콘 적용 계획 취소.
+- K-005 — Developer ID 서명과 공증 계획 취소. 기존 ad-hoc 서명은 유지한다.
+
 ### Phase K — macOS 빌드와 태그 기반 양 플랫폼 릴리즈 ✅
 
 `v*` 태그 push 하나로 Windows와 macOS 앱을 모두 받을 수 있게 했다.
@@ -486,7 +499,7 @@ Claude Code까지 `IDE`로 묶어 실제 화면 검증을 금지하고 있었다
 - `release.yml` — Windows·macOS 병렬 빌드 후 **둘 다 성공했을 때만** 단일 Release 생성.
   한쪽만 올라간 릴리즈가 생기면 사용자가 받은 버전을 알 수 없다
 - `macos-build.yml` — push/PR마다 macOS check·test·패키징
-- 코드 서명·공증은 하지 않는다. Gatekeeper 우회 안내를 릴리즈 노트와 README에 넣었다
+- Developer ID 서명·공증은 하지 않는다. Gatekeeper 우회 안내를 릴리즈 노트와 README에 넣었다
 
 **검증 제약(중요)**: Windows 개발 환경에서는 `#[cfg(not(target_os = "windows"))]` 경로를
 컴파일할 수 없다. `--target`을 지정한 `cargo check`는 의존성 build script가 크로스 C
@@ -1577,10 +1590,10 @@ passed·4 ignored, Clippy exit 0, `git diff --check`를 통과했으며 구현 �
 
 후보: 클립보드 히스토리, 스크린샷 도구, 프로세스 모니터, 빠른 실행기
 
-### Phase F — macOS 지원 🗓 (미정)
+### Phase F — macOS 지원 초기 구상
 
-- `platform/macos.rs` 구현(현재 파일 없음, `Platform` trait 기본 구현으로 컴파일만 통과)
-- launchd 기반 자동 시작
+당시 구상한 `platform/macos.rs` 구현과 `launchd` 자동 시작은
+[macOS 확장 범위 종료](#k001-close) 결정에 따라 별도 진행하지 않는다.
 
 ---
 

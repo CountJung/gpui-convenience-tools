@@ -4,6 +4,18 @@
 현재 코드의 재검증 결과로 보지 않는다. 현재 절차와 열린 게이트는 [VERIFICATION.md](VERIFICATION.md),
 남은 일은 [TODO.md](TODO.md)를 따른다. 2026-10-19 문서 정리에서 원문 근거를 이관했다.
 
+<a id="k001-evidence"></a>
+
+## 2026-12-18 — K-001 macOS 패키징 사용자 확인
+
+사용자가 GitHub에서 [macOS 빌드](../.github/workflows/macos-build.yml)의 DMG 패키징까지
+확인하고 [확장 종료](IMPLEMENTATION_HISTORY.md#k001-close)를 요청했다(`USER_ACCEPTED`).
+이번 확인은 macOS 실기기 설치·실행이나 추가 네이티브 기능 검증을 포함하지 않는다.
+`[C]` 수용 시점에 패키징 스크립트와 워크플로는 `origin/main`의 `293124f`에 포함됐고,
+이 종료 기록은 별도 커밋·푸시 대기 상태였다.
+열린 목록 정리 후 `Assert-ProjectDocs.ps1`은 `active=0 matrix=0`을 확인했다.
+빈 목록·링크·활성 작업 4건을 허용하고, 잘못된 행·표 머리글·잔존 보류 ID 등 16건을 거부했다.
+
 <a id="ux008-evidence"></a>
 
 ## 2026-11-19 — UX-008 최소 창에서 주요 조작과 결과 도달

@@ -56,11 +56,15 @@ if (-not (Test-Path -LiteralPath $verificationPath -PathType Leaf)) {
 $todoLines = @(Get-Content -LiteralPath $todoPath)
 $verificationLines = @(Get-Content -LiteralPath $verificationPath)
 $taskIdPattern = '^\s*-\s*\[ \]\s+([A-Z][A-Z0-9]{0,7}-\d{1,4})\s+\|'
-$matrixIdPattern = '^\|\s*([A-Z][A-Z0-9]{0,7}-\d{1,4})\s*\|'
+$matrixIdPattern = '^\s*\|\s*([A-Z][A-Z0-9]{0,7}-\d{1,4})\s*\|'
 $activeIds = @(Get-TaskIds -Lines $todoLines -Pattern $taskIdPattern)
 
-if ($activeIds.Count -eq 0) {
-    throw "No active TODO IDs were found."
+$emptyQueue = $todoLines -contains '현재 착수할 작업이 없다.'
+if (($activeIds.Count -eq 0) -ne $emptyQueue) {
+    throw "The explicit empty TODO status must be present if and only if there are no active IDs."
+}
+if ($emptyQueue -and ($todoLines -match '^\s*[-*+]\s*\[[ x-]?\](?:\s|$)')) {
+    throw "An empty TODO cannot contain task checkboxes."
 }
 
 $duplicateActiveIds = @($activeIds | Group-Object | Where-Object Count -gt 1)
@@ -92,6 +96,18 @@ if ($orphanMatrixIds.Count -gt 0) {
 
 $decisionHeading = "## 판단·환경 확인이 필요한 보류 항목"
 $decisionStart = Find-LineIndex -Lines $todoLines -Value $decisionHeading
+if ($emptyQueue) {
+    $rows = @($matrixLines -match '^\s*\|')
+    if ($rows.Count -ne 2 -or ($rows[0] -replace '\s', '') -ne '|ID|프로필|B|T|E|V|R|C|증거|' -or
+        $rows[1] -notmatch '^\s*\|(?:\s*:?-{3,}:?\s*\|){9}\s*$') {
+        throw "An empty TODO requires a verification matrix with only its header and separator."
+    }
+    if ($decisionStart -ge 0 -or ($todoLines -match 'decision-task-ids:')) {
+        throw "An empty TODO cannot contain a decision section or decision-task-ids marker."
+    }
+    Write-Output "DOCS_VERIFIED active=0 matrix=0"
+    return
+}
 if ($decisionStart -lt 0) {
     throw "The TODO decision/environment section was not found."
 }

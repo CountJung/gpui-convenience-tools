@@ -328,6 +328,9 @@ flowchart LR
   `판단·환경 확인이 필요한 보류 항목` 절에 따로 기록한다. 절의
   `decision-task-ids` 메타데이터는 활성 TODO ID만 가리켜야 하며,
   `scripts/Assert-ProjectDocs.ps1`가 중복·고아·잘못된 ID를 검사한다.
+- 열린 작업이 없으면 TODO에 `현재 착수할 작업이 없다.`를 한 줄로 적고 이력으로 연결한다.
+  보류 절과 `decision-task-ids`는 제거하고 검증 표는 머리글만 남긴다.
+  새 작업을 등록할 때는 빈 상태 문구를 지우고 검증 행과 보류 절을 함께 갱신한다.
 
 ## GPUI 및 테마 기준
 

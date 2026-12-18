@@ -30,7 +30,7 @@ GPUI 기반 다용도 데스크탑 보조 도구 모음의 단계 범위와 현�
   [검증 기록](VERIFICATION_RECORDS.md#e004-evidence)을 따른다. 격리 release의 합성 이미지 화면 검증 완료.
   [사용 안내](README.md#phase-e-사용-안내)와
   [안전 기본값](DEVELOPMENT_GUIDE.md#phase-e-승인-범위와-안전-기본값)을 따른다.
-- macOS 네이티브 확장: 범위 결정과 환경 확보 후 진행한다.
+- macOS 확장: GitHub에서 DMG 패키징을 확인한 범위로 [수용 종료](IMPLEMENTATION_HISTORY.md#k001-close).
 
 위 상태는 새 제품 검증 결과가 아니다. 정확한 열린 ID와 다음 조작은
 [TODO.md](TODO.md), 게이트 상태는 [VERIFICATION.md](VERIFICATION.md)를 따른다.
