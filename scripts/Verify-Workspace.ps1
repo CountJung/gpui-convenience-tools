@@ -97,6 +97,8 @@ $visualTests = @(
     "auto_start_standard_user_cannot_register_or_delete",
     "sidebar_divider_drag_resizes_navigation_and_content",
     "sidebar_drag_survives_settings_save_and_reopen",
+    "sidebar_compact_groups_keep_single_line_labels_and_navigation",
+    "sidebar_rows_preserve_themed_border_in_both_states",
     "sidebar_wheel_scroll_reaches_last_navigation_item",
     "rendered_switch_toggles_in_light_dark_and_missing_switch_token_theme",
     "file_sync_unified_page_uses_full_width_and_scrolls_to_last_record",
@@ -173,6 +175,9 @@ try {
         throw ("Visual harness syntax errors: " + (($parseErrors | ForEach-Object Message) -join "; "))
     }
     Write-Host "VISUAL_HARNESS_SYNTAX_VERIFIED"
+    Invoke-CheckedCommand -Executable "pwsh" -Arguments @(
+        "-NoProfile", "-File", (Join-Path $repoRoot "scripts\visual-validation\Test-DesktopInputState.ps1")
+    )
     Invoke-CheckedCommand -Executable "pwsh" -Arguments @(
         "-NoProfile", "-File", (Join-Path $repoRoot "scripts\visual-validation\Test-ScreenshotSeed.ps1")
     )

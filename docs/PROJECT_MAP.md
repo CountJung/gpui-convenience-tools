@@ -39,7 +39,7 @@
 2026-09-30 O-5 검증 도구 추가: `Test-VdiSafetyE2E.ps1` 147줄,
 `vboxmanage-safety-probe.rs` 37줄. 제품 `app/src` 구조·줄 수는 변경하지 않았다.
 
-## 구조 — OpenSSL PCF 호환 암복호화
+## 구조 — OpenSSL enc 호환 암복호화
 
 `SSL-001`의 코덱·설정·일시적 작업 상태·화면·테스트는 아래 파일 목록의 전용 모듈이
 각각 소유한다. Windows/비Windows 공통 `NAV_TOOLS`에 `ActivePanel::OpenSsl`을 등록하고,
@@ -50,7 +50,7 @@
 flowchart LR
     nav["app/state.rs · app/mod.rs<br/>공통 사이드바 · 패널 선택"] --> panel["window/openssl.rs<br/>입력 · 옵션 · 변환 · 결과"]
     panel --> ops["app/openssl_ops.rs<br/>일시적 위젯 · 구독 · 변환 조작"]
-    ops --> codec["openssl_codec.rs<br/>RustCrypto · PCF 호환 코덱"]
+    ops --> codec["openssl_codec.rs<br/>RustCrypto · OpenSSL enc 호환 코덱"]
     ops --> config["config/openssl.rs · config.rs<br/>암호 문구 · LF 옵션"]
     config --> persistence["config/persistence.rs<br/>settings.json 평문 저장"]
     lifecycle["app/mod.rs · app/ops.rs<br/>시작 복원 · 전체 저장"] --> config
@@ -58,7 +58,7 @@ flowchart LR
 
 입력·결과는 메모리 전용이며 설정·로그에 기록하지 않는다. 위젯 재생성으로 지운 작업
 텍스트의 undo 복원을 방지하고 입력 구독 수명을 작업 상태에서 소유한다. 사용법·보안 경계는
-[README.md](README.md#openssl-암복호화--pcf-호환), 구현 단계는
+[README.md](README.md#openssl-enc-compatibility), 구현 단계는
 [구현 이력](IMPLEMENTATION_HISTORY.md#ssl001-implementation-stage)을 참조한다.
 
 ## 구조 — 클립보드 히스토리
@@ -150,15 +150,17 @@ flowchart LR
 
 ## 현재 소스 실측
 
-**최종 측정**: 2026-11-19 · 전체 `app/src` 총 140개 파일 · 40,696줄
+**최종 측정**: 2026-12-18 · 전체 `app/src` 총 140개 파일 · 41,069줄
 
-G-003: 사이드바 폭 회귀 테스트를 포함한 후보 작업 트리 실측이다. 실행 결과는 [스플리터 검증 기록](VERIFICATION_RECORDS.md#g003-splitter-evidence)을 참조한다.
+G-003: 사이드바 폭 회귀 테스트를 포함한 main 작업 트리 실측이다. 실행 결과는 [스플리터 검증 기록](VERIFICATION_RECORDS.md#g003-splitter-evidence)을 참조한다.
 
-UX-008 후보 작업 트리에서 [최소 창·최대 사이드바 테스트 픽스처](../app/src/app/tests/compact.rs)와 [스크린샷 대상 선택 영역](../app/src/window/screenshot.rs)을 포함해 실측했다. [기능 검증 범위와 근거](VERIFICATION_RECORDS.md#ux008-evidence)는 구조 실측과 구분한다.
+UX-008 main 통합 작업 트리에서 [최소 창·최대 사이드바 테스트 픽스처](../app/src/app/tests/compact.rs)와 [스크린샷 대상 선택 영역](../app/src/window/screenshot.rs)을 포함해 실측했다. [기능 검증 범위와 근거](VERIFICATION_RECORDS.md#ux008-evidence)는 구조 실측과 구분한다.
 
 추적 여부와 무관하게 전체 `app/src/**/*.rs`를 열거하고 `Get-Content`로 실측했다.
 E-004 신규 Rust 소스 19개와 중앙 연결 변경을 총계·소계·파일 표에 모두 포함한다.
-UX-003 검증 후보(HEAD `70b5dc6` 기반)의 서비스 레이아웃 모듈, 회귀 테스트와 격리 실행 진입점을 포함했던 이전 측정과 구분한다.
+UX-001 범용 명칭·컴팩트 사이드바와 최종 레이아웃 테스트 보강 후 현재 소스와 스크립트를
+다시 실측해 파일 표·소계와 대조했다. 검증 범위는 [통합 검증 기록](VERIFICATION_RECORDS.md#ux-integration-evidence)을 따른다.
+UX-003 실측에는 서비스 레이아웃 모듈, 회귀 테스트와 격리 실행 진입점이 포함된다.
 이 수치는 맵 반환 시점의 스냅샷이다. 이후 소스 변경 시 다시 갱신하며, 구조 gate는
 `Assert-ProjectStructure.ps1`의 실제 실행 결과로 판단한다. 구조 실측·검사를 제품 검증의
 PASS로 표기하지 않는다.
@@ -169,17 +171,17 @@ PASS로 표기하지 않는다.
 
 ## 크기 기준 — 줄 수는 증상이다
 
-1,000줄 초과는 "파일이 길다"가 아니라 **책임 배치가 프로젝트 규모를 못 따라왔다**는 신호다.
+1,000줄 이상은 "파일이 길다"가 아니라 **책임 배치가 프로젝트 규모를 못 따라왔다**는 신호다.
 따라서 조치는 파일 자르기가 아니라 **중복 제거 → 오배치 책임 이동 → (그래도 크면) 책임 단위 분할**
 순서의 구조 리팩터링이다. ①~②만으로 임계값 아래로 내려가면 분할은 하지 않는다.
 
 | 줄 수 | 상태 | 조치 |
 | --- | --- | --- |
-| ~800 | 🟢 정상 | — |
-| 800~1,000 | 🟡 경고 | 다음 작업 전에 구조 리팩터링 |
-| 1,000 초과 | 🔴 위반 | **즉시 리팩터링.** 다른 작업보다 우선 |
+| 800 미만 | 🟢 정상 | — |
+| 800~999 | 🟡 경고 | 다음 작업 전에 구조 리팩터링 |
+| 1,000 이상 | 🔴 위반 | **즉시 리팩터링.** 다른 작업보다 우선 |
 
-현재 실측에서 🔴 위반 **없음**, 🟡 경고 **5개**. 최대 파일은 907줄(`app/virtual_disk_ops.rs`)이며, `virtual_disk/vdi.rs`도 907줄이다. 동률은 상대 경로 오름차순으로 정렬한다. E-001에서 설정 테스트와 앱 시작 책임을 분리해 설정/루트 파일의 경고 크기를 해소했다. 다음 구조 작업은 VDI 도메인·조작의 책임 증가를 먼저 검토한다.
+현재 실측에서 🔴 위반 **없음**, 🟡 경고 **5개**. 최대 파일은 915줄(`virtual_disk/vdi.rs`)이며, `app/virtual_disk_ops.rs`는 907줄이다. 사이드바 회귀 테스트를 `app/tests/layout/sidebar.rs`에 모아 `app/tests/layout.rs`는 경고 구간에서 벗어났다. 다음 구조 작업은 VDI 도메인·조작의 책임 증가를 먼저 검토한다.
 줄 수와 무관하게 처리하는 중복 헬퍼는 아래 「중복 헬퍼 추적」에서 관리한다.
 
 `scripts/Assert-ProjectStructure.ps1`가 이 측정값을 자동 대조한다. 소스 파일을 추가·삭제·
@@ -206,25 +208,25 @@ wc -l $(find app/src -name '*.rs' | sort) | sort -rn
 
 ## 파일 목록
 
-### 루트 (`app/src/`) — 3,054줄 / 13파일
+### 루트 (`app/src/`) — 3,058줄 / 13파일
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
-| `main.rs` | 143 | 진입점 — 로거 설치 → 테마 시드 → 윈도우 오픈, `--service`/`--tray` 분기·기능 도메인 등록·명시적 합성 스크린샷 시드 연결·격리 서비스·광고 차단 미리보기의 초기 창 크기 적용 |
+| `main.rs` | 142 | 진입점 — 로거 설치 → 테마 시드 → 윈도우 오픈, `--service`/`--tray` 분기·기능 도메인 등록·명시적 합성 스크린샷 시드 연결·격리 서비스·광고 차단 미리보기의 초기 창 크기 적용 |
 | `theme.rs` | 143 | 테마 모드 적용과 스위치 팔레트 최소 대비 보정·번들 테마 감사 테스트 |
-| `config.rs` | 526 | `AppConfig`·동기화/로그/VDI 모델·주기 프리셋·사이드바 폭·서비스 목록 분할 폭·스크린샷 포함 기능별 설정 연결과 보정 |
+| `config.rs` | 531 | `AppConfig`·동기화/로그/VDI 모델·주기 프리셋·사이드바 폭·서비스 목록 분할 폭·스크린샷 포함 기능별 설정 연결과 보정 |
 | `config_layout.rs` | 103 | VDI 탐색기 트리·파일명 우선 열 폭 설정, 기본값·최소/최대 보정·구버전 역직렬화 기본값 |
 | `logging.rs` | 560 | 롤링 파일 로거 (`log::Log` 구현, 테스트용 출력 경로 주입) |
 | `sync_history.rs` | 223 | 동기화 완료 이력의 JSON 배열 저장·순서 보장·손상 파일 보존·개수/기간 보존·최신 목록 로드·소요 시간 계산 |
 | `util.rs` | 139 | 도메인 주인이 없는 순수 헬퍼 — `format_interval`·`interval_to_secs`·`TimeUnit` |
-| `openssl_codec.rs` | 152 | PCF Salted__·AES-256-CBC·PKCS#7·EVP_BytesToKey 호환 코덱·무작위 salt·SHA-256/MD5·입력 제한과 안전 오류 |
+| `openssl_codec.rs` | 152 | OpenSSL enc Salted__·AES-256-CBC·PKCS#7·EVP_BytesToKey 호환 코덱·무작위 salt·SHA-256/MD5·입력 제한과 안전 오류 |
 | `timestamp.rs` | 218 | Unix 초·한국어/ISO 날짜 양방향 변환·UTC/KST·나노초 정밀도 제한·날짜 범위 가드와 순수 회귀 테스트 |
 | `process_monitor.rs` | 226 | 프로세스 신원·정책·검색/정렬·CPU/메모리 스냅샷·종료 전 메타데이터 재확인 |
 | `clipboard_history.rs` | 248 | 최근 텍스트/PNG 이력 모델·중복·민감 패턴·한도·고정·만료 정책 |
 | `quick_launcher.rs` | 210 | 신뢰한 로컬 대상·유형/경로 검증·JSON argv·스크립트 승인·셸 문자열 없는 실행 계획·검색 |
 | `screenshot_tool.rs` | 163 | RGBA 이미지·64M 픽셀/할당 한도·자르기·PNG 인코딩/픽셀 대조·BGRA 미리보기 변환 |
 
-### 사용자 설정 저장 (`app/src/config/`) — 1,212줄 / 8파일
+### 사용자 설정 저장 (`app/src/config/`) — 1,218줄 / 8파일
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
@@ -235,7 +237,7 @@ wc -l $(find app/src -name '*.rs' | sort) | sort -rn
 | `clipboard.rs` | 87 | 수집 동의·보관 한도·제외 문구 설정·기본 OFF·보정·Debug 마스킹 |
 | `launcher.rs` | 139 | 신뢰 등록 항목·기본 OFF 단축키·조합/구형 설정 호환·경로/인수 Debug 마스킹과 설정 회귀 |
 | `screenshot.rs` | 106 | 캡처 대상·폴더·기본 OFF 자동 저장·장치 신원/배치 설정·Debug 마스킹과 격리 저장 회귀 |
-| `tests.rs` | 452 | 기존 설정 모델·저장·복원 회귀와 테스트 데이터 루트 격리 |
+| `tests.rs` | 458 | 기존 설정 모델·저장·복원 회귀와 테스트 데이터 루트 격리 |
 
 ### 프로세스 모니터 (`app/src/process_monitor/`) — 424줄 / 3파일
 
@@ -281,75 +283,75 @@ wc -l $(find app/src -name '*.rs' | sort) | sort -rn
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
-| `tests.rs` | 278 | PCF SHA-256/MD5 fixture·고정 salt 일치·UTF-8/개행/공백·무작위 salt·잘못된 입력/키/패딩·바이트 제한 회귀 |
+| `tests.rs` | 278 | 참조 구현의 SHA-256/MD5 fixture·고정 salt 일치·UTF-8/개행/공백·무작위 salt·잘못된 입력/키/패딩·바이트 제한 회귀 |
 
-### VirtualBox 도메인 (`app/src/virtual_disk/`) — 5,067줄 / 10파일
+### VirtualBox 도메인 (`app/src/virtual_disk/`) — 5,147줄 / 10파일
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
 | `mod.rs` | 462 | VDI·파티션·게스트 파일 항목 모델, 정규화된 게스트 경로·시간 메타데이터, `GuestFileSource`, 플랫폼 비의존 오류 계약 |
-| `vdi.rs` | 907 | 표준 VDI 1.1 read-only 헤더·블록 맵·동적/고정 블록 읽기, 잠금·VM 사용·크기/mtime 안정성 가드 |
+| `vdi.rs` | 915 | 표준 VDI 1.1 read-only 헤더·블록 맵·동적/고정 블록 읽기, 잠금·VM 사용·크기/mtime 안정성 가드 |
 | `vdi/fixtures.rs` | 156 | 테스트 전용 합성 VDI·raw fixture 생성/export와 임시 파일 정리 — 운영 리더 본문과 분리 |
 | `partition.rs` | 846 | read-only `PartitionSource` 경계, MBR·EBR·protective MBR·GPT 검색, 양쪽 CRC·LBA 범위 검증, NTFS 3.1 부트 섹터 판정 |
 | `ntfs.rs` | 811 | 파티션 범위 `Read + Seek` 어댑터, NTFS 3.1 디렉터리·기본 데이터 스트림 읽기, 압축·암호화·범위·손상 오류와 속성·시간 보존, 고정/손상 픽스처 테스트 |
-| `path_policy.rs` | 335 | 절대 대상 루트 기준 게스트 경로 매핑, Windows 예약 이름·경로 길이 검증, 게스트·호스트 리파스 포인트/심볼릭 링크 추적 차단 |
+| `path_policy.rs` | 393 | 절대 대상 루트 기준 게스트 경로 매핑, Windows 예약 이름·경로 길이 검증, 게스트·호스트 리파스 포인트/심볼릭 링크 추적 차단 |
 | `copy.rs` | 673 | `GuestFileSource` 선택 파일·폴더의 설정 청크 복사, 대상 부모 생성, 건너뜀·덮어쓰기·새 이름 충돌 정책, 메타데이터 결과 집계, 청크 단위 중지와 부분 파일 제거 |
-| `copy/tests.rs` | 328 | 복사 엔진의 충돌·청크·중지·실패·부분 결과 정리 회귀 테스트 |
+| `copy/tests.rs` | 342 | 복사 엔진의 충돌·청크·중지·실패·부분 결과 정리 회귀 테스트 |
 | `issues.rs` | 146 | 복사 오류 종류·안정 억제 키·부분 복사 보고서 연결과 항목별 알림 억제 상태 |
 | `metadata.rs` | 403 | Windows 파일 속성·생성/접근/수정 시간과 비지원·권한 오류를 `MetadataFailure`로 수집 |
 
-### 동기화 엔진 (`app/src/sync/`) — 2,117줄 / 6파일
+### 동기화 엔진 (`app/src/sync/`) — 2,159줄 / 6파일
 
 순회·패턴·링크 안전 경계·원본 탐색을 책임별로 나눈다.
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
 | `mod.rs` | 781 | 폴더 동기화 순회·진행 보고·중지·이어서 시작·미러 삭제 |
-| `tests.rs` | 723 | 일반 복사·제외·중지·진행·미러 삭제 회귀 테스트 |
+| `tests.rs` | 733 | 일반 복사·제외·중지·진행·미러 삭제 회귀 테스트 |
 | `patterns.rs` | 86 | 상대 경로 제외 glob 매처 |
 | `links.rs` | 195 | 원본 내부 링크 확인·대상 링크/정션 쓰기 차단·상대 링크 재생성·권한 오류 메시지 |
 | `browse.rs` | 82 | 숨김·시스템 항목 포함 원본 직계 탐색·링크 내부 진입 차단 |
-| `link_tests.rs` | 250 | Windows 링크·정션 Follow/Recreate·탈출·순환·대상 충돌 안전 회귀 |
+| `link_tests.rs` | 282 | Windows 링크·정션 Follow/Recreate·탈출·순환·대상 충돌 안전 회귀 |
 
-### 앱 루트 (`app/src/app/`) — 11,111줄 / 31파일
+### 앱 루트 (`app/src/app/`) — 11,162줄 / 31파일
 
 `app.rs`(1,798줄)를 책임별로 분할한 결과다.
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
-| `mod.rs` | 598 | `AppRoot`·스크린샷 포함 패널/사이드바·최상위 레이아웃·분할 폭 변경 시 앱 상태와 설정 파일 갱신·종료 복원/저장·서비스·광고 차단 미리보기 크기 함수 재노출; 시작 책임은 startup 모듈 소유 |
+| `mod.rs` | 620 | `AppRoot`·용도별 그룹/32px 한 줄 메뉴/설명 툴팁·최상위 레이아웃·분할 폭 변경 시 앱 상태와 설정 파일 갱신·종료 복원/저장·서비스·광고 차단 미리보기 크기 함수 재노출; 시작 책임은 startup 모듈 소유 |
 | `sync_ops.rs` | 592 | 동기화 작업 조작·원본 직계 탐색/제외 선택·링크 모드 저장·실행 큐·커서 무효화 |
 | `interval.rs` | 313 | 주기 선택 상태(`IntervalPicker`)와 조작 — 프리셋 추가·삭제·드롭다운 동기화 |
 | `events.rs` | 329 | `PlatformEvent` 채널 소비, 진행 상태·동기화 이력·감시 실패 강등 반영, 로그·토스트 유틸 |
 | `background.rs` | 624 | 스캔 스레드와 동기화 스레드 (다중 광고 창 추적·복원·카카오톡 레이아웃 적용/복원·진행 이벤트 빈도 제한·중지·실행 위치·동기화 이력 영속화·실시간 watcher 연동) |
-| `state.rs` | 355 | 순수 데이터 타입 (`AppState`, `PlatformEvent`, `SyncRunning`, `ActivePanel`, 카카오톡 옵션, 감시 실패 이벤트, 스크린샷 포함 공통/타깃별 `NAV_*`) · 선택한 로그 원문의 스냅샷 |
-| `ops.rs` | 381 | 광고 차단·카카오톡 옵션·서비스·로그 조작·서비스 이름 폭 캐시 무효화·목록 분할 폭 저장·스크린샷 포함 사용자 설정 일괄 저장과 저장 오류 상태 갱신·모의 테스트의 설정/로그 부작용 차단 |
-| `openssl_ops.rs` | 165 | 일시적 입력/결과·마스킹 암호 위젯·입력 구독 수명·undo 이력 제거·변환·개별 설정 자동 저장과 오류 상태 |
-| `inputs.rs` | 142 | 입력 위젯 지연 생성·제외 패턴 편집기·원본 탐색 초기화 |
-| `ui_state.rs` | 101 | 서비스 본문 폭·설정 열림·가로 스크롤·분할 폭·이름 폭 캐시 등 기능별 UI 상태와 동기화 이력·원본 탐색 상태 |
+| `state.rs` | 385 | 순수 상태·이벤트 타입과 `ActivePanel`·`ToolGroup`·용도별 `NAV_TOOL_GROUPS` 및 공통/타깃별 메뉴 정의 · 선택한 로그 원문의 스냅샷 |
+| `ops.rs` | 381 | 광고 차단·카카오톡 옵션·서비스·로그 조작·서비스 목록 갱신 시 이름 폭 캐시 무효화·분할 폭과 스크린샷 포함 설정 일괄 저장·저장 오류 상태 갱신·모의 테스트의 설정/로그 부작용 차단 |
+| `openssl_ops.rs` | 159 | 일시적 입력/결과·마스킹 암호 위젯·입력 구독 수명·undo 이력 제거·변환·개별 설정 자동 저장과 오류 상태 |
+| `inputs.rs` | 141 | 입력 위젯 지연 생성·제외 패턴 편집기·원본 탐색 초기화 |
+| `ui_state.rs` | 104 | 기능별 UI 상태 — 광고 차단 본문 폭에 따른 목록/설정 전환, 서비스 본문 폭·설정 열림·가로 스크롤·분할 폭·이름 폭 캐시, 동기화 이력·원본 탐색 상태 |
 | `virtual_disk_ops.rs` | 907 | VDI 경로 입력·read-only 열기·파티션 연결·지연 트리/게스트 목록/다중 선택·안전 오류·설정/열 너비/결과 상세의 일시적 표시 상태·오류 스크롤·기존 설정 저장 |
 | `virtual_disk_copy.rs` | 564 | VDI 대상 폴더 입력·선택, 백그라운드 read-only 복사, 청크 단위 중지 요청, 진행·중지·완료 요약·항목별 오류 로그·미억제 토스트 게이트·탐색기 keymap·검증 자동 복사·검증 자동 중지·검증 전용 읽기 지연 |
 | `watch.rs` | 303 | `notify` 재귀 watcher 소유·작업별 변경 이벤트 전달·2초 quiet debounce·감시 실패 중복 억제·작업 변경 시 정리 |
 | `validation.rs` | 201 | 릴리스 화면 검증 전용 Screenshot 포함 초기 패널·VDI·파티션·게스트 경로·자동 중지·읽기 지연 시드; 사용자 설정에는 저장하지 않는 격리 입력·서비스·광고 차단 검증 패널과 초기 크기 선택(최소 920×480 / 기본 1000×700) · 동명 프로세스와 여러 줄 로그 합성 시드 · UX-008 대상 패널의 최소 창 미리보기 |
 | `timestamp_ops.rs` | 119 | 타임스탬프 입력·시간대 자동 저장·양방향 변환·현재 시간·복사 조작 |
 | `process_ops.rs` | 338 | 프로세스 입력·설정 저장·활성 패널 주기 갱신·선택/확인·결과/실패 상태 · 선택 경로의 무손실 텍스트 복사·미리보기 갱신 차단 |
-| `process_ops/tests.rs` | 389 | GPUI 정렬·검색·주기·확인 취소·보호 실패·설정 복원·열/스크롤·도움말 폭/비겹침 수용 테스트 · 최소 창의 동명 행 구별·경로 복사·취소 및 합성 목록 유지 회귀 |
-| `clipboard_ops.rs` | 606 | 수집 동의·설정 저장·검색·선택·복사·삭제·초기화와 디스크 정리 요청 |
+| `process_ops/tests.rs` | 391 | GPUI 정렬·검색·주기·확인 취소·보호 실패·설정 복원·열/스크롤·도움말 폭/비겹침 수용 테스트 · 최소 창의 동명 행 구별·경로 복사·취소 및 합성 목록 유지 회귀 |
+| `clipboard_ops.rs` | 605 | 수집 동의·설정 저장·검색·선택·복사·삭제·초기화와 디스크 정리 요청 |
 | `clipboard_ops/background.rs` | 306 | 단일 작업의 OS bounded snapshot·PNG/이력 I/O·중복 수집의 만료 정리·결과 반영 |
 | `clipboard_ops/tests.rs` | 567 | GPUI 동의·검색·고정·복사·삭제·만료 디스크 정리·초기화 baseline·복원·표시 회귀 |
-| `startup.rs` | 265 | 앱 생성·서비스 패널로 시작 시 목록 갱신·서비스 목록 분할 폭과 스크린샷 포함 기능별 설정 복원·백그라운드 초기화·패널 진입 전 단축키 복원을 포함한 UI 갱신 루프 · 격리 상세 미리보기 시드 연결 |
+| `startup.rs` | 260 | 앱 생성·서비스 패널로 시작 시 목록 갱신·서비스 목록 분할 폭과 스크린샷 포함 기능별 설정 복원·백그라운드 초기화·패널 진입 전 단축키 복원을 포함한 UI 갱신 루프 · 격리 상세 미리보기 시드 연결 |
 | `launcher_ops.rs` | 517 | 지연 입력·신뢰 등록/편집·검색/선택·설정 저장·스크립트 확인·실행 요청 작업·자식 상태 회수·단축키 탐색 이벤트 |
-| `launcher_ops/tests.rs` | 494 | GPUI 등록/검색/선택·편집/삭제·스크립트 취소·설정/일시 상태 분리·경로 선택 결과·배치/스크롤·등록 이름 최소 폭과 경로 비겹침·모의 단축키/메뉴 회귀 |
+| `launcher_ops/tests.rs` | 497 | GPUI 등록/검색/선택·편집/삭제·스크립트 취소·설정/일시 상태 분리·경로 선택 결과·배치/스크롤·등록 이름 최소 폭과 경로 비겹침·모의 단축키/메뉴 회귀 |
 | `screenshot_ops.rs` | 386 | 캡처 상태·지연 입력·설정 저장·수동 캡처 작업·드래그 선택·이미지 수명/실제 그리기 경계와 오류 상태 |
 | `screenshot_ops/monitor.rs` | 61 | 장치 신원/배치 기반 대상 선택·캡처 요청 검증·배치 변경 시 재선택 요구 |
 | `screenshot_ops/processing.rs` | 61 | 선택 이미지의 지연 자르기·백그라운드 미리보기 준비·세대별 결과 반영 |
 | `screenshot_ops/export.rs` | 237 | 폴더/저장 대화상자·신규 PNG 저장 작업·명시적 모의/제품 클립보드 복사와 픽셀 확인 |
 | `screenshot_ops/validation.rs` | 265 | 명시적 격리 루트의 합성 PNG 제한 로드·경로/할당 가드·캡처/자동 저장 없는 미리보기 시드 |
 | `screenshot_ops/tests.rs` | 531 | GPUI 합성 드래그/자르기·모의 복사·지우기·설정 복원·격리 저장/취소·모니터 변경·배치/스크롤 회귀. 최소 높이에서 페이지를 스크롤해 마지막 모니터를 선택하는 시나리오 포함 |
-| `screenshot_ops/integration_tests.rs` | 123 | GPUI 기본 창/다중 모니터 미리보기 가시성·실제 그리기/fit 좌표 일치와 미리보기 내 포함·전역 저장/메뉴 연결·일시 이미지 미복원 회귀 |
+| `screenshot_ops/integration_tests.rs` | 127 | GPUI 기본 창/다중 모니터 미리보기 가시성·실제 그리기/fit 좌표 일치와 미리보기 내 포함·전역 저장/메뉴 연결·일시 이미지 미복원 회귀 |
 | `screenshot_ops/validation/tests.rs` | 271 | 합성 시드의 명시 경로·탈출/형식/크기 차단·이미지 불변·자동 저장 없는 GPUI 미리보기 회귀 |
 
-### GPUI 회귀 테스트 (`app/src/app/tests/`) — 4,432줄 / 18파일
+### GPUI 회귀 테스트 (`app/src/app/tests/`) — 4,605줄 / 18파일
 
 테스트는 시나리오별 모듈과 공용 픽스처로 나뉘며, 공용 픽스처는 `mod.rs`가 소유하고 하위 모듈은
 `use super::*`로 가져다 쓴다.
@@ -359,30 +361,30 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | --- | ---: | --- |
 | `compact.rs` | 133 | 최소 창의 사이드바 드래그·휠 도달성 공용 픽스처와 대시보드·마지막 메뉴 회귀 |
 | `ux008_settings.rs` | 42 | 긴 설정 경로에서 조작 도달성과 저장 후 다시 읽은 값 검증 |
-| `file_sync.rs` | 831 | 동기화 조작·진행·중지·섹션 너비·전역 스위치·감시 방식 UI 경계 |
+| `file_sync.rs` | 834 | 동기화 조작·진행·중지·섹션 너비·전역 스위치·감시 방식 UI 경계 |
 | `file_sync_browse.rs` | 150 | 숨김·시스템 원본 항목 선택·링크 모드·원본 변경 시 stale 클릭 차단 |
 | `file_sync_history.rs` | 59 | 이력 3행의 상태·건수·소요 시간 카드 경계, 최소 높이 마지막 행 스크롤 진입 |
-| `layout.rs` | 756 | 사이드바·스플리터·카드 경계·divider drag·실제 overflow 기반 끝 이동·사용자 설정 저장 카드·카카오톡 회수 옵션 클릭·컴팩트 높이 설정 목록 끝 도달·모의 설정 조작의 파일 미생성·서비스 목록 내부 스크롤과 분할 폭 저장/복원 |
-| `layout/sidebar.rs` | 57 | 격리 GPUI 창에서 분할선 드래그 후 전체 저장 버튼을 누르고, 설정을 다시 읽어 새 창의 사이드바 폭을 비교 |
+| `layout.rs` | 756 | 스플리터/카드 경계·드래그·스크롤 끝 이동·설정 카드/회수 옵션·모의 설정 파일 미생성·서비스 목록 내부 스크롤과 분할 폭 저장/복원 회귀 |
+| `layout/sidebar.rs` | 213 | 사이드바 그룹·32px 행·글자폭·선택/비선택 테두리·메뉴 전환·분할선 드래그 후 전체 저장과 새 창의 사이드바 폭 비교 |
 | `layout/ad_compact.rs` | 103 | 좁은 창에서 긴 프로세스명·창 클래스의 원문 툴팁 경계, 활성 토글·설정 전환, 주기 취소 시 값·프리셋 보존, 추가 및 넓은 창 복귀를 검사하는 GPUI 회귀 |
 | `interval.rs` | 230 | 주기 드롭다운·프리셋 추가/삭제·패널 간 공유 |
 | `mod.rs` | 221 | 공용 픽스처 (`test_app_root`·`TestPlatform`·`refresh`·`click_debug_element` 등)·스크린샷 포함 모의 상태 초기화와 시나리오 모듈 등록 |
 | `log_detail.rs` | 102 | 한 줄 로그 행·상세 끝까지 스크롤·원문/경로 분리 복사·목록 교체 후 선택 원문 유지 회귀 |
-| `openssl.rs` | 275 | 공통 메뉴·키 입력/복사/붙여넣기·변환/지우기/undo·설정 재로드·저장 실패/재시도·지원 화면 크기/스크롤 회귀 |
+| `openssl.rs` | 287 | 공통 메뉴·키 입력/복사/붙여넣기·변환/지우기/undo·설정 재로드·저장 실패/재시도·지원 화면 크기/스크롤 회귀 |
 | `theme.rs` | 110 | 테마 전환·설정 화면 Light/Dark 버튼 조작과 스위치 가시성 |
 | `virtual_disk.rs` | 614 | VirtualBox 미연결 셸·게스트 탐색/선택·작업 화면 트리/목록 경계·접이식 열 폭/결과 상세·오류 억제·단축키·stale 목록·안전 안내 회귀와 연결 픽스처 |
 | `virtual_disk_workspace.rs` | 245 | 탐색 공간 우선 배분·설정 왕복/선택 보존·최대 열 폭 스크롤/전체 저장·결과 오버레이 스크롤·긴 오류 높이 제한/스크롤·복사 중 변경 차단/중지 수용 테스트 |
 | `auto_start.rs` | 140 | 자동 시작 상태별 버튼 및 재조회·확인 모의 회귀 |
 | `layout/service_actions.rs` | 259 | 서비스 상태·권한별 호출 횟수와 삭제 확인 모의 회귀 |
-| `timestamp.rs` | 105 | 양방향 변환 버튼·오류·시간대 저장/복원·지원 창 크기 경계 테스트 |
+| `timestamp.rs` | 107 | 양방향 변환 버튼·오류·시간대 저장/복원·지원 창 크기 경계 테스트 |
 
-### 패널 (`app/src/window/`) — 7,073줄 / 24파일
+### 패널 (`app/src/window/`) — 7,090줄 / 24파일
 
 | 파일 | 줄 | 책임 |
 | --- | ---: | --- |
 | `service_mgr.rs` | 593 | Windows 서비스 목록·행 조작·목록 내부 가로 스크롤과 보기 설정(검색·필터·권한) 렌더링 |
-| `service_mgr/layout.rs` | 156 | 본문 폭에 따라 목록/설정 전환 또는 스플리터 표시·분할 폭 저장·표시명과 서비스명의 글리프 폭으로 행 최소 폭 계산·캐시 |
-| `file_sync.rs` | 699 | 편의 기능 — 파일 동기화 작업·설정·실패·상태 표시줄 레이아웃 |
+| `service_mgr/layout.rs` | 156 | 본문 실측 폭에 따라 목록/설정 전환 또는 스플리터를 표시하고, 분할 폭을 저장하며 표시명·서비스명 글리프 폭으로 행 최소 폭을 계산·캐시 |
+| `file_sync.rs` | 705 | 편의 기능 — 파일 동기화 작업·설정·실패·상태 표시줄 레이아웃 |
 | `file_sync/browse.rs` | 182 | 제외 대상 선택용 직계 폴더·파일 탐색 UI |
 | `file_sync/history.rs` | 127 | 최근 실행 이력 카드·상태/건수/소요 시간 문구 |
 | `settings.rs` | 561 | 전역 설정 — 사용자 설정파일 경로·저장/열기·색상 모드/테마 선택 즉시 저장·로그 보관 정책 |
@@ -393,7 +395,7 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | `interval.rs` | 182 | 주기 선택 렌더 — 드롭다운 + 줄바꿈하는 직접 입력(값·단위·추가/취소) 행 + 등록된 프리셋 목록 |
 | `log_view.rs` | 314 | 시스템 — 화면 로그 가상 리스트와 로그 파일 현황 · 한 줄 미리보기·원문 상세 스크롤·메시지와 무손실 경로 분리 복사 |
 | `mod.rs` | 149 | 스크린샷 포함 패널 모듈 선언 + 균형/초기 폭 지정 스플리터·`scroll_pane` 레이아웃 헬퍼 |
-| `openssl.rs` | 72 | PCF 호환 단일 스크롤 작업 화면·암호 마스킹/표시·LF 토글·변환/지우기·편집 가능한 결과·평문 저장/보안 경고 |
+| `openssl.rs` | 77 | OpenSSL enc 호환 단일 스크롤 작업 화면·암호 마스킹/표시·LF 토글·변환/지우기·편집 가능한 결과·평문 저장/보안 경고 |
 | `virtual_disk.rs` | 351 | 편의 기능 — VDI 파일/파티션 설정 단계·연결 요약·복사 중 변경 차단·탐색 복귀·48px 오류 스크롤·full-height 화면 조합 |
 | `virtual_disk/explorer.rs` | 593 | 가용 높이 기반 트리/파일 목록·현재 경로/행 선택/단축키·사용자 폭 설정·파일 목록 양방향 스크롤/전체 이름 툴팁 |
 | `service_mgr/actions.rs` | 152 | 서비스 명령의 상태·권한 및 삭제 확인 시 재검사 |
@@ -401,9 +403,9 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | `virtual_disk/copy.rs` | 231 | copy footer의 대상 폴더/시작/중지/요약과 높이 112px absolute 보조 결과 오버레이·내부 스크롤·오류 억제 UI |
 | `timestamp.rs` | 38 | Unix 초·날짜 입력과 변환·현재 시간·복사·시간대 선택 화면 |
 | `process.rs` | 298 | 프로세스 검색/정렬·확인 영역·독립 행 도움말·이름 우선 목록과 CPU/메모리 공통 열 폭 · 선택 PID·전체 경로 표시와 복사·취소 |
-| `clipboard.rs` | 272 | 수집 토글·검색/선택/이력 우선 배치·하단 보관 정책·스크롤 |
+| `clipboard.rs` | 277 | 수집 토글·검색/선택/이력 우선 배치·하단 보관 정책·스크롤 |
 | `launcher.rs` | 259 | 단축키 상태·등록 항목 검색/선택·이름 최소 폭/별도 경로 행·로컬 경로 선택·신뢰 편집·스크립트 실행 확인의 단일 스크롤 화면 |
-| `screenshot.rs` | 336 | 수동 대상/캡처·PreviewRect fit 좌표의 Canvas paint_image와 선택 오버레이·내보내기 우선/설정 하단 배치. 창 높이 480px 이하에서는 모니터 행을 모두 펼치고 페이지만 스크롤한다. 더 높은 창에서는 선택 영역을 최대 80px로 제한하고 넘치는 행은 내부에서 스크롤한다. |
+| `screenshot.rs` | 337 | 수동 대상/캡처·PreviewRect fit 좌표의 Canvas paint_image와 선택 오버레이·내보내기 우선/설정 하단 배치. 창 높이 480px 이하에서는 모니터 행을 모두 펼치고 페이지만 스크롤한다. 더 높은 창에서는 선택 영역을 최대 80px로 제한하고 넘치는 행은 내부에서 스크롤한다. |
 
 ### 플랫폼 (`app/src/platform/`) — 2,888줄 / 9파일
 
@@ -444,9 +446,11 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | `.claude/agents/docs-sync.md` | 11 | Claude용 Documentation Sync 얇은 어댑터 |
 | `.codex/agents/code-reviewer.toml` | 9 | Codex용 Code Reviewer 얇은 어댑터 |
 | `.codex/agents/docs-sync.toml` | 9 | Codex용 Documentation Sync 얇은 어댑터 |
-| `scripts/Verify-Workspace.ps1` | 304 | E-004·소유 메모리 GDI 포함 Rust/GPUI 필수 수용 테스트 등록(G-003 사이드바 드래그·전체 저장·창 다시 열기 포함, UX-008 최소 창의 대시보드·설정·스크린샷 포함, UX-006 프로세스 선택·로그 상세 포함, UX-004 광고 차단 폭 전환·UX-005 VDI 열 배치·UX-003 목록 내부 스크롤·분할 폭 저장/복원 포함)·모의 설정 파일 미생성·하네스 구문 검사·해시 고정 handoff 생성 |
+| `scripts/Verify-Workspace.ps1` | 309 | UX-001 사이드바·E-004·소유 메모리 GDI 포함 Rust/GPUI 필수 수용 테스트 등록(G-003 사이드바 드래그·전체 저장·창 다시 열기 포함, UX-008 최소 창의 대시보드·설정·스크린샷 포함, UX-006 프로세스 선택·로그 상세 포함, UX-004 광고 차단 폭 전환·UX-005 VDI 열 배치·UX-003 목록 내부 스크롤·분할 폭 저장/복원 포함)·모의 설정 파일 미생성·입력 상태 모의 회귀·하네스 구문 검사·해시 고정 handoff 생성 |
 | `scripts/Test-SettingsPersistence.ps1` | 132 | 격리 실행파일을 두 번 시작·종료해 미리 지정한 사이드바 폭 등 설정 보존을 검사한다. 드래그 입력은 이 스크립트의 범위가 아니다. |
-| `scripts/Invoke-ClaudeVisualCheck.ps1` | 933 | 격리 실행·합성 클립보드/PNG 시드·Screenshot 포함 초기 패널·소유 창 캡처/입력·조건부 복원·세션 정리 |
+| `scripts/Invoke-ClaudeVisualCheck.ps1` | 937 | 격리 실행·합성 클립보드/PNG 시드·초기 패널·소유 창 캡처/입력·Start/Stop 복원 결과·인자 사전 검증·정리 예외 격리와 원오류 유지 |
+| `scripts/visual-validation/DesktopInputState.ps1` | 99 | 입력 전 커서/포커스 상태·사용자 개입 감지·쓰기 직전 포커스 재검사·두 복원 생략 가드·조건부 복원 |
+| `scripts/visual-validation/Test-DesktopInputState.ps1` | 266 | 모의 Start·Click·단축키, 사용자 개입과 복원 순서, 종료 실패 시 임시 폴더 보존과 원오류 유지 검증. 실제 OS 입력·프로세스 생성 없음 |
 | `scripts/visual-validation/ScreenshotSeed.ps1` | 41 | 명시적 합성 PNG의 서명/크기 확인·격리 세션 신규 파일 복사·실패 시 자체 출력 정리 |
 | `scripts/visual-validation/Test-ScreenshotSeed.ps1` | 44 | 합성 PNG 복사·바이트 일치·기존 파일/과대 크기/잘못된 헤더 거부의 파일 전용 회귀 |
 | `scripts/Verify-AdWindowState.ps1` | 282 | 지정 PID와 앱 조상·자손의 최상위·선택적 자식 창 상태와 클래스 후보를 읽기 전용 점검(AD-002·AD-005 진단) |
@@ -457,11 +461,15 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | `.github/workflows/release.yml` | 140 | `v*` 태그 → Windows·macOS 병렬 빌드 후 단일 Release 생성 |
 | `.github/workflows/macos-build.yml` | 47 | push/PR마다 macOS check·test·패키징 — 비Windows cfg 경로의 **유일한** 검증 지점 |
 
-> `Invoke-ClaudeVisualCheck.ps1`의 현재 본체는 933줄이다. 합성 PNG 시드의 파일 검증·복사는
+> UX-002의 최종 `Get-Content` 실측에서 `Invoke-ClaudeVisualCheck.ps1` 본체는 937줄이다.
+> 입력 상태·복원 함수는 `visual-validation/DesktopInputState.ps1`, 합성 PNG 시드의 파일 검증·복사는
 > `visual-validation/ScreenshotSeed.ps1`가 따로 소유하며, 남은 본체는 하나의 Win32 시퀀스
 > (P/Invoke 선언 → 세션 → 캡처 → 입력 → 정리)를 공유하고, 쪼개면 각 파일이 같은 `Add-Type`
 > 블록과 세션 스키마를 중복 소유하게 되어 응집도가 깨진다.
 > 정본의 「구조 리팩터링 기준 > 예외」 조항을 적용한다.
+
+UX-002는 개발·검증 도구 변경으로 당시 Rust 실측 **130파일·38,343줄**을 유지했다.
+모의 검증과 실제 OS 미실행 경계는 [UX-002 기록](VERIFICATION_RECORDS.md#ux002-evidence)을 따른다.
 
 ---
 

@@ -254,7 +254,37 @@ pub enum ActivePanel {
     Settings,
 }
 
-/// 사이드바 항목 정의: (패널, 표시 이름, 보조 설명)
+/// 메뉴 분류는 실행·저장 상태와 독립적이며 모든 도구는 하나의 그룹에만 속한다.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ToolGroup {
+    Files,
+    Text,
+    System,
+    Capture,
+}
+
+pub(crate) const NAV_TOOL_GROUPS: [(ToolGroup, &str); 4] = [
+    (ToolGroup::Files, "파일·디스크"),
+    (ToolGroup::Text, "텍스트·변환"),
+    (ToolGroup::System, "시스템 도구"),
+    (ToolGroup::Capture, "캡처·실행"),
+];
+
+impl ActivePanel {
+    pub(crate) fn tool_group(self) -> Option<ToolGroup> {
+        match self {
+            Self::FileSync | Self::VirtualDisk => Some(ToolGroup::Files),
+            Self::OpenSsl | Self::Timestamp => Some(ToolGroup::Text),
+            Self::AdBlock | Self::Services | Self::ProcessMonitor => Some(ToolGroup::System),
+            Self::ClipboardHistory | Self::QuickLauncher | Self::Screenshot => {
+                Some(ToolGroup::Capture)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// 사이드바 항목 정의: (패널, 표시 이름, 툴팁 설명)
 ///
 /// 웹뷰 광고 차단·Windows 서비스·자동 시작은 Win32와 SCM에 직접 의존해 다른 OS에
 /// 대응물이 없다. **그 플랫폼에서는 메뉴 자체를 노출하지 않는다** — 눌러 봐야 미지원
@@ -284,7 +314,7 @@ pub(crate) const NAV_TOOLS: [(ActivePanel, &str, &str); 10] = [
     (
         ActivePanel::OpenSsl,
         "OpenSSL 암복호화",
-        "PCF 호환 텍스트 인코딩·디코딩",
+        "OpenSSL enc 호환 텍스트 인코딩·디코딩",
     ),
     (
         ActivePanel::Timestamp,
@@ -318,7 +348,7 @@ pub(crate) const NAV_TOOLS: [(ActivePanel, &str, &str); 4] = [
     (
         ActivePanel::OpenSsl,
         "OpenSSL 암복호화",
-        "PCF 호환 텍스트 인코딩·디코딩",
+        "OpenSSL enc 호환 텍스트 인코딩·디코딩",
     ),
     (
         ActivePanel::Timestamp,

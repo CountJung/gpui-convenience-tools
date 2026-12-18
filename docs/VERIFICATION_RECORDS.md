@@ -4,6 +4,16 @@
 현재 코드의 재검증 결과로 보지 않는다. 현재 절차와 열린 게이트는 [VERIFICATION.md](VERIFICATION.md),
 남은 일은 [TODO.md](TODO.md)를 따른다. 2026-10-19 문서 정리에서 원문 근거를 이관했다.
 
+<a id="ux-integration-evidence"></a>
+
+## 2026-12-18 — GPUI 0.3 통합 후 UX-001·UX-002 재검증
+
+- UX-001: Windows 격리 환경에서 사이드바 관련 테스트 8건 통과. 최소·기본 창 폭과 사이드바 200px에서 그룹별 행 경계, 글자폭과 메뉴 전환을 확인했다. 그룹은 제품과 별도로 정의한 기대값에 맞춰 확인하고 선택·비선택 행의 테두리와 배경색을 따로 검사했다.
+- UX-002: `Test-DesktopInputState.ps1` 모의 25건 통과. 클릭 후 복원이 화면 안정화 대기만큼 늦어지는 문제를 재현해 수정했다. 사용자 개입, 좌표 불일치, 예외 시 복원 결과, 키 해제, 종료 실패 시 격리 폴더 보존을 확인했다. 실제 OS 입력·복원은 시험하지 않았다.
+- `pwsh -NoProfile -File scripts/Verify-Workspace.ps1`: GPUI 필수 124건 통과, 전체 341 통과·0 실패·9 제외. `IDE_VERIFIED`, `DESKTOP_PENDING`(실화면 재검증 제외).
+- Rust 1.100.1: 변경된 Rust 파일 9개 서식 검사와 `cargo check`, `cargo clippy` 통과. Clippy 경고 19건(기존 스크롤 이벤트 별칭 14건, 정렬·슬라이스 관련 5건). 전체 서식 차이 26개 파일은 모두 이번 변경 대상 밖이다.
+- 구조: [프로젝트맵](PROJECT_MAP.md)의 Rust 파일별 줄 수와 13개 구역 소계를 다시 대조했다.
+
 <a id="k001-evidence"></a>
 
 ## 2026-12-18 — K-001 macOS 패키징 사용자 확인
@@ -103,6 +113,86 @@ Windows 클라이언트 920×480, 사이드바 360px. GPUI 테스트는 창을 �
 - Windows 실제 화면 **PASS**: 별도 입력 비활성 데스크톱과 격리 설정(광고/동기화 해제, 사이드바 240px)에서 동일 바이너리를 두 번 실행해 실제 서비스 309개를 조회했다. 920×480은 보기 설정이 접힌 목록, 1000×700은 설정을 펼친 분할 화면이었다. 두 크기 모두 완전히 표시된 행에서 표시명·내부명과 시작/중지/삭제 세 버튼이 잘리지 않았다. 끝에 일부만 보이는 행은 세로 스크롤 경계다. 긴 이름의 양 끝과 마지막 행 조작은 위 GPUI 테스트가 검증한다.
 - 로컬 캡처: `target/visual-validation/captures/ux003-minimum-41964-1.png`, `ux003-default-37328-1.png`(같은 폴더). 크기별 두 프레임의 SHA-256이 같았다. 사용자 데스크톱으로 전환하거나 전역 입력을 보내지 않았고 서비스 상태도 변경하지 않았다. 검증 프로세스만 종료했다.
 - 빌드 캐시 `D:\ArielNetworks\Predevelop\Tools\gpui-convenience-tools\target\release-validation` 약 4.15 GiB(기존 캐시 포함), 내부 검증 EXE 약 24.5 MiB. 후속 릴리즈 검증에서 재사용하며 캐시 정리 시 제거 가능하다.
+
+## 2026-11-18 — 14개 패널 UI/UX 점검
+
+Windows 작업 트리(기준 HEAD `70b5dc6`, 기존 미커밋 수정 포함)의 `ActivePanel` 렌더 경로 14개와 열린 TODO 8개를 대조했다. 서비스와 공용 분할은 UI Visual Reviewer가 별도로 소스·기존 화면을 검토했다. [TODO](TODO.md)가 후속 작업의 정본이다.
+
+- 서비스: 목록·설정 최소 폭 합계 700px. 920px 창에서 본문 좌우 패딩 32px를 제외하면 사이드바 200/240/360px일 때 약 688/648/528px다(경계선 제외). 1000px에서도 사이드바 360px이면 약 608px다. 이는 폭 제약 충돌의 근거이지 현행 화면의 잘림 위치 실측이 아니다. 구형 `verify-services-wide4-182812.png`의 겹침도 현재 두 단 행의 결함으로 단정하지 않는다.
+- 서비스·자동 시작의 흐린 버튼에 동작 핸들러가 남는 점, 바깥 스플리터가 저장하는 값과 전체 저장의 값 출처가 다른 점은 소스에서 확인했다. 실제 서비스 제어나 재시작 시 덮어쓰기는 시험하지 않았다.
+- 기존 최소 폭 캡처 `target/visual-validation/captures/e003-readable-minimum-134520.png`(빠른 실행기), `e004-fit-minimum-140905.png`(스크린샷)에서 행 조작 배치와 모니터 버튼 줄바꿈을 확인했다. 이전 빌드 화면이며 나머지 패널의 현재 표시까지 증명하지 않는다.
+- 기존 10월 21일 테스트 바이너리 `target/debug/deps/gpui_convenience_tools-80db76f8b9288d1e.exe`에서 데이터 경로를 격리하고 서비스 행·분할·사이드바 메뉴·파일 동기화·OpenSSL·VDI 폭 테스트를 선택 실행: **6 passed, 321 filtered out**. 현재 소스 재빌드·실앱 재현·새 수용 조건 검증은 미실행이다. 제품 변경이나 새 대용량 산출물은 없다.
+
+<a id="ux002-evidence"></a>
+
+## 2026-10-21 — UX-002 포인터·포커스 복원 누락 개선 — 구현·모의 검증 완료
+
+- 대상·원인: 공유 컴퓨터의 포인터·포커스 복원 누락 개선. Claude 하네스에는 `finally`
+  복원이 있었지만 지난 Sky 검증은 API 미지원으로 복원되지 않았다. 이 증상을 새로 실OS에서
+  재현한 것은 아니다. 복원 미지원 시 Desktop 입력 금지·PowerShell UI 혼용 금지와
+  캡처/초기 시드/GPUI 테스트 대체·허용된 `CLAUDE_LOCAL` 인계를 지침·스킬에 반영했다.
+- 변경: `DesktopInputState.ps1`로 상태·복원 함수를 추출하고 회귀를 `Verify-Workspace.ps1`에
+  등록했다. 커서 또는 포커스 개입 시 두 복원을 모두 생략하며 쓰기 직전 포커스를 재검사한다.
+  Start는 이전 좌표·`launchRestore`를, Stop은 `restore` 결과를 제공하고 좌표 없는 이전 세션은
+  복원을 생략한다. Start의 복원·프로세스·디렉터리 정리 예외를 단계별로 격리해 원오류를 유지한다.
+- 자동: `Test-DesktopInputState.ps1` **19건 PASS**,
+  `DESKTOP_INPUT_STATE_VERIFIED passed=19 realDesktopInput=false`.
+  모의 Interop으로 정상 복원·사용자 개입·읽기/설정 실패·예외 정리·쓰기 직전 포커스 재검사를
+  단언했다. 실제 Start 본문을 AST로 추출해 모의 프로세스 생성 뒤 창 조회 오류를 주입하고
+  포커스·환경 변수 복원, 해당 모의 객체 정리·소유 임시 루트 삭제를 검증했다.
+  추가 Kill·WaitForExit·디렉터리 정리 실패 3건은 정리 시도와 원오류 유지를 단언하며,
+  디렉터리 삭제 실패 fixture는 테스트가 별도로 정리한다. 실제 프로세스 생성·종료는 없다.
+  `SettleMs=-1`은 `ValidateRange`에서 **exit 1**로 생성·입력 전에 차단됨을 직접 확인했다.
+- 검사·리뷰: 앞선 PowerShell 구문 4개·`Test-ScreenshotSeed.ps1`·전역 스킬 `quick_validate`
+  **PASS**, pwsh 구조 검사 **PASS**. 최종 독립 코드 재리뷰 **PASS / 남은 finding 없음**이며
+  정리 단계별 예외 격리·원오류 유지·정리 실패 회귀를 확인했다. 최종 docs-canon 형식 검사
+  `check_docs.py . --changed` 1회 실행: 오류·경고 0. 내용과 검증 범위는 별도 검토했다.
+- 한계: 실화면·실입력·검증 프로세스 실행/종료는 미수행이다. 실제 OS 복원과 Start/Stop의
+  실제 동작은 미검증이며 **실OS 복원 PASS가 아니다**. 이번 Rust 변경·제품 테스트 재실행은 없다.
+
+최종 실측은 [개발 도구 지도](PROJECT_MAP.md#개발검증-도구), 적용 절차는
+[VERIFICATION](VERIFICATION.md#ux002-verification)을 따른다. 기존 UX-001 근거는 유지한다.
+
+<a id="ux001-evidence"></a>
+
+## 2026-10-21 — UX-001 범용 명칭과 컴팩트 사이드바 검증
+
+- 대상·출처: Windows UX-001 작업 트리. 아래 제품 검증 결과는 메인 담당자가 전달한
+  실행 결과·직접 화면 관찰이며, 문서 담당자의 별도 제품 재실행 결과가 아니다.
+  Root 래퍼·실제 글자폭 단언을 포함한 최종 리뷰 보강 후 결과다.
+- 전체 자동: `cargo test --all-targets --all-features --offline`은 **318 passed /
+  9 ignored / 0 failed** (11.38초). `cargo clippy --all-targets --all-features --offline -- -D warnings`
+  **PASS** (6.99초). ignored 9개를 실행 통과로 계산하지 않는다.
+- GPUI: `sidebar_compact_groups_keep_single_line_labels_and_navigation` **PASS**.
+  창 너비 920/1000px·사이드바 200px에서 그룹 누락 없음, 메뉴 높이 32px,
+  한 줄 라벨 bounds와 메뉴 전환을 단언했다. 실제 component `Root`로 뷰를 감싸고
+  GPUI `shape_line`으로 측정한 실제 글자폭이 라벨 가용폭 이하임을 추가 단언했다.
+  자동 검증은 실제 OS 입력 결과와 구분한다.
+- 실제 Windows release: `target/navigation-validation.exe`, SHA-256
+  `FE59F51727EBB5A76E27DCA91B50C976345BFF4D5851E51C254AEAB84D2D78BB`.
+  PID 35984를 `GPUI_CONVENIENCE_TOOLS_DATA_DIR=target/ux001-validation`으로 격리 실행했다.
+  1000×700·사이드바 200px에서 OpenSSL 제목·LF 안내·경고의 범용 표현, 사이드바 그룹·
+  단일 행·하단 스크롤과 Screenshot 선택 전환을 메인 담당자가 직접 확인했다.
+  이 관찰의 PNG·로그 경로는 전달되지 않았으며 **PNG 증거나 문서 담당자의 독립 재현으로
+  표시하지 않는다**.
+- 안전·미실행 경계: OS 화면 캡처·시스템 클립보드 조작·프로세스 종료 등은 수행하지 않았다.
+  Screenshot 패널 선택은 화면 캡처 실행이 아니다. 사용자 앱 PID 45300은 변경하지 않았다.
+  메인 담당자가 검증 PID 35984에 종료 신호를 보낸 후 프로세스 소멸을 확인했다.
+  `target/ux001-validation`은 재현용으로 보존했으며 삭제하지 않았다.
+- 포맷: 변경 Rust 9개 파일의 `skip_children` 적용 rustfmt check **PASS**.
+  전체 fmt는 기존 baseline 불일치가 남아 있으며 전체 포맷 통과로 확대하지 않는다.
+- 코드 재검토: Root·실제 글자폭 단언 보강 반영 후 Code Reviewer **PASS / 새 finding 없음**.
+  메인 담당자의 `app/src`·`docs`·`scripts` 명칭 검색에서 내부 프로젝트명 잔여가 없었다.
+- 구조 실측: 문서 담당자가 소스 동결 후 `Get-Content` 기준으로 전체 `app/src`를 확인했다.
+  **130파일·38,343줄·최대 907줄·경고 4개·1,000줄 이상 0개**이며 파일 표·소계·검증 스크립트
+  줄 수를 [PROJECT_MAP](PROJECT_MAP.md#현재-소스-실측)에 반영했다.
+  메인 담당자가 pwsh로 `Assert-ProjectStructure.ps1`을 재실행해 위 수치로 **PASS**했다.
+  Windows PowerShell 5의 UTF-8 파싱 오류와 맵 갱신 전 stale 판정은 최종 검사에서 해소됐다.
+- 문서: 메인 담당자가 docs-canon `check_docs.py . --changed`를 1회 실행해 형식 오류·경고 0을
+  확인했다. 범용 명칭·메뉴 그룹과 코드의 일치, 검증 경계·과거 근거 보존은 별도 내용 검토했다.
+
+구현·자동 검증·위 범위의 Windows 화면 관찰은 완료했다. 문서 담당자는 제품 재실행·
+최종 문서 검사기·구조 검사·커밋·푸시를 수행하지 않았다.
 
 <a id="e004-evidence"></a>
 
@@ -388,7 +478,7 @@ Windows 클라이언트 920×480, 사이드바 360px. GPUI 테스트는 창을 �
 
 <a id="ssl001-evidence"></a>
 
-## 2026-10-20 — SSL-001 PCF 호환 암복호화
+## 2026-10-20 — SSL-001 OpenSSL enc 호환 암복호화
 
 2026-10-21 사용자 확인: “ssl-001은 확인했으니 닫고” 요청으로 **USER_ACCEPTED / 기능 수용 종료**.
 구체적인 추가 조작이나 자동 테스트 재실행을 수행한 것으로 확대하지 않는다.
@@ -397,14 +487,14 @@ Windows 클라이언트 920×480, 사이드바 360px. GPUI 테스트는 창을 �
 이후 Git 반영은 [2026-10-21 후속 기록](#ssl001-20261021-followup)으로 구분한다.
 
 - 대상: Windows 작업 트리, 기준 HEAD `6e4f1dfa4589f8ed49d9656fdd15ab25b7217df9` 이후
-  미커밋 변경. PCF `common/common_util/OpenSslAes.cs`와 `OpenSslPasswordTests.cs`를
-  읽기 전용으로 대조했고 PCF 저장소·실운영 암호·설정은 수정하거나 사용하지 않았다.
+  미커밋 변경. 참조 구현의 `common/common_util/OpenSslAes.cs`와 `OpenSslPasswordTests.cs`를
+  읽기 전용으로 대조했고 참조 구현이 있는 저장소·실운영 암호·설정은 수정하거나 사용하지 않았다.
 - 자동 검사: `cargo check -p gpui-convenience-tools --locked`,
   `cargo clippy -p gpui-convenience-tools --all-targets --all-features --locked -- -D warnings`,
   `cargo build -p gpui-convenience-tools --release --locked` 통과.
   신규 Rust 파일 6개는 `rustfmt --edition 2021 --check` 통과; 기존 전체 포맷 차이는 범위 밖이다.
 - 관련 테스트: `cargo test -p gpui-convenience-tools openssl --locked -- --nocapture`
-  **20 passed / 0 failed**. SHA-256·MD5 PCF fixture와 고정 salt 암호문 일치, 무작위 salt,
+  **20 passed / 0 failed**. SHA-256·MD5 참조 구현 fixture와 고정 salt 암호문 일치, 무작위 salt,
   UTF-8·개행·잘못된 암호/헤더/padding·크기 제한, 구버전 설정 기본값을 확인했다.
 - 전체 회귀: `cargo test -p gpui-convenience-tools --all-targets --all-features --locked`
   **223 passed / 0 failed / 7 ignored**. 제외 테스트를 실행 통과로 계산하지 않았다.
@@ -440,7 +530,7 @@ Windows 클라이언트 920×480, 사이드바 360px. GPUI 테스트는 창을 �
   검사해 상대 링크·표·등록부 도달성·앵커 경고 0이었다(자동 선택 진입점 `AGENTS.md`).
   TODO 대응은 `active=13 matrix=13`, 구조는 76파일·26,824줄·최대 944줄·경고 6개로
   통과했다. 문서 역할·설명·명시 앵커는 별도로 검토했고 `git diff --check`도 통과했다.
-- 경계: 실제 PCF 서비스 접속·운영 데이터 처리·macOS 실행·실제 OS 클립보드 조작·민감정보
+- 경계: 참조 구현을 사용하는 실제 서비스 접속·운영 데이터 처리·macOS 실행·실제 OS 클립보드 조작·민감정보
   메모리 zeroization은 검증하지 않았다. CBC는 인증 없는 기존 호환 방식이며 저장된 암호 문구는
   평문이다. 기존 dirty 문서 변경을 보존했고 커밋·푸시는 사용자 승인 대기다.
 

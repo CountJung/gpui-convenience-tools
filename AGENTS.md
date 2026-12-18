@@ -16,5 +16,7 @@
 - 사용자가 보고한 문제를 재현하지 못했으면 재현한 것처럼 보고하지 않는다.
 - 검증용 앱과 파일 작업은 `GPUI_CONVENIENCE_TOOLS_DATA_DIR`로 격리한다. 사용자
   `%APPDATA%`를 검증 대상으로 사용하지 않는다.
+- 포인터·포커스 복원이 필요한데 공식 API가 미지원이면 Desktop 입력을 하지 않는다.
+  PowerShell UI 혼용으로 우회하지 말고 [실행 표면 하드 게이트](docs/DEVELOPMENT_GUIDE.md#실행-표면-하드-게이트)를 따른다.
 - 문서 정본의 내용을 이 파일에 다시 작성하지 않는다. 프로젝트 규칙을 바꿀 때는
   `docs/DEVELOPMENT_GUIDE.md`를 먼저 갱신한다.

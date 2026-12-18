@@ -88,7 +88,7 @@ pub struct AppConfig {
     /// VirtualBox 디스크 탐색에서 사용자가 마지막으로 선택한 입력값.
     #[serde(default)]
     pub virtual_disk: VirtualDiskConfig,
-    /// PCF 호환 암복호화의 사용자 조정값. 작업 텍스트는 저장하지 않는다.
+    /// OpenSSL enc 호환 암복호화의 사용자 조정값. 작업 텍스트는 저장하지 않는다.
     #[serde(default)]
     pub openssl: OpenSslConfig,
     #[serde(default)]

@@ -60,6 +60,34 @@ Windows 실앱 캡처와 GPUI 자동 검사의 조건·결과는 [UX-008 검증 
 
 좁은 창은 목록과 설정을 전환하고 넓은 창은 저장된 분할 폭을 복원한다. 긴 서비스명은 목록 안에서만 가로 스크롤한다. [최소·기본 릴리즈 화면 및 자동 검증](VERIFICATION_RECORDS.md#ux003-evidence)으로 수용 종료했다.
 
+<a id="ux002-implementation-stage"></a>
+
+## UX-002 — 입력 직후 포인터·포커스 복원 (2026-12-18 모의 검증 완료)
+
+입력이 끝나면 화면 안정화 대기 전에 복원하고, 사용자 개입 시 추가 입력과 복원을 멈춘다.
+종료를 확인하지 못한 격리 앱의 폴더는 보존한다.
+[모의 테스트 25건 통과](VERIFICATION_RECORDS.md#ux-integration-evidence). 실제 OS 입력은 수행하지 않았다.
+
+<a id="ux001-implementation-stage"></a>
+
+## 2026-10-21 — UX-001 범용 명칭과 컴팩트 사이드바
+
+회사·내부 프로젝트명 대신 OpenSSL enc 호환·참조 구현으로 기능과 과거 대조 근거를 설명한다.
+암호 형식·한도·레거시 보안 경고·개인정보 주의와 과거 검증 수치·해시는 보존했다.
+
+- 기존 개요·시스템을 유지하고 도구를 파일·디스크 / 텍스트·변환 / 시스템 도구 / 캡처·실행으로 묶었다.
+  메뉴는 높이 32px의 한 줄 라벨을 사용하고 설명은 툴팁으로 제공한다.
+  클립보드 히스토리는 코드의 `ToolGroup::Capture`에 맞춰 캡처·실행에 배치한다.
+- 실제 component Root와 GPUI 글자폭 측정을 포함한 사이드바 회귀, 전체 자동 검증과
+  엄격 Clippy, 변경 Rust 선택 포맷 및 코드 재검토를 완료했다.
+  Windows 격리 release의 범용 표현·그룹·스크롤·패널 전환도 직접 관찰했다.
+  직접 관찰을 PNG 증거나 실제 OS 캡처·클립보드·프로세스 종료 기능의 검증으로 확대하지 않는다.
+
+명령·결과·빌드 해시·프로세스 정리와 재현용 폴더 보존의 상세는
+[검증 기록](VERIFICATION_RECORDS.md#ux001-evidence)을 따른다.
+
+- UX-001 — 2026-12-18 GPUI 0.3 통합 후 사이드바 200px에서 분류별 배치·글자폭·메뉴 전환 [회귀 테스트 통과](VERIFICATION_RECORDS.md#ux-integration-evidence).
+
 <a id="e004-implementation-stage"></a>
 <a id="e004-implementation-draft"></a>
 
@@ -150,15 +178,16 @@ Windows 격리 화면·전체 회귀 검증을 완료했다. 상세 근거·미�
 
 <a id="ssl001-implementation-stage"></a>
 
-## 2026-10-20 — SSL-001 PCF 호환 암복호화 구현 단계
+## 2026-10-20 — SSL-001 OpenSSL enc 호환 암복호화 구현 단계
 
 2026-10-21 사용자가 “ssl-001은 확인했으니 닫고”라고 명시해 기능 수용을 종료했다.
 열린 TODO·검증 매트릭스에서 이관했으며 당시에는 커밋·푸시가 승인되지 않아 미수행이었다.
 이후 2026-10-21 `e065ae1`로 반영됐다. 이번 Git 상태와 재실행 범위는
 [후속 검증 기록](VERIFICATION_RECORDS.md#ssl001-20261021-followup)을 따른다.
 
-- `openssl_codec.rs`는 RustCrypto 기반 프로세스 내부 코덱으로 PCF `OpenSslAes` 호환을
-  담당한다. 구체 형식·제한·사용법·설정/개인정보 주의는 [사용 안내](README.md#openssl-암복호화--pcf-호환)를 따른다.
+- `openssl_codec.rs`는 RustCrypto 기반 프로세스 내부 코덱으로 참조 구현 `OpenSslAes`와의
+  OpenSSL enc 형식 호환을 담당한다. 구체 형식·제한·사용법·설정/개인정보 주의는
+  [사용 안내](README.md#openssl-enc-compatibility)를 따른다.
 - `config/openssl.rs`의 `OpenSslConfig`를 `AppConfig` 필드 기본값·구버전 역직렬화·시작 시
   복원·개별 자동 저장·앱 전체 저장에 연결했다. 암호 문구의 Debug 출력은 마스킹한다.
 - `app/openssl_ops.rs`가 일시적 입력·결과와 설정 저장·변환을 소유하고,

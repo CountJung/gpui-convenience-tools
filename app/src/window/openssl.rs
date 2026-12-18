@@ -37,7 +37,7 @@ pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>
         muted
     };
     let content = v_flex().w_full().min_w_0().pr_4().gap_3().text_color(foreground)
-        .child(div().text_lg().child("OpenSSL 암복호화 · PCF 호환"))
+        .child(div().text_lg().child("OpenSSL 암복호화"))
         .child(div().text_sm().text_color(muted)
             .child("AES-256-CBC · Salted__ / Base64 · 인코딩 SHA-256 / 디코딩 SHA-256 → MD5"))
         .child(v_flex().w_full().min_w_0().gap_2()
@@ -51,9 +51,9 @@ pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>
                 .child(div().debug_selector(|| "openssl-newline".into()).flex_shrink_0().child(
                     ui::toggle_switch("openssl-newline-switch", state.config.append_newline, cx)
                         .on_click(cx.listener(|this, enabled: &bool, window, cx| this.set_openssl_newline(*enabled, window, cx)))))
-                .child(div().debug_selector(|| "openssl-newline-label".into()).flex_1().min_w_0().text_sm().child("인코딩 시 끝에 LF 추가 (Linux echo / PCF 기본값)"))))
+                .child(div().debug_selector(|| "openssl-newline-label".into()).flex_1().min_w_0().text_sm().child("인코딩 시 끝에 LF 추가 (Linux echo 호환)"))))
         .child(div().text_sm().text_color(muted)
-            .child("기존 PCF 호환용입니다. 인증되지 않은 CBC/레거시 키 유도 방식이므로 새 보안 설계용으로 사용하지 마세요."))
+            .child("OpenSSL enc 레거시 형식 호환용입니다. 인증되지 않은 CBC/레거시 키 유도 방식이므로 새 보안 설계용으로 사용하지 마세요."))
         .child(div().child("입력 · 평문 32 KiB / Base64 암호문 64 KiB (UTF-8)"))
         .child(div().debug_selector(|| "openssl-input".into()).w_full().min_w_0()
             .child(Textarea::new(input).h(px(124.0))))

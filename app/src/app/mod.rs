@@ -42,11 +42,11 @@ pub(crate) use virtual_disk_copy::{
 pub(crate) use virtual_disk_ops::GuestDirectoryTreeNode;
 
 pub use state::{ActivePanel, AppState, LogEntry, TargetApp};
-use state::{PlatformEvent, ScannerState, SyncSharedState, NAV_SYSTEM, NAV_TOOLS};
+use state::{PlatformEvent, ScannerState, SyncSharedState, NAV_SYSTEM, NAV_TOOLS, NAV_TOOL_GROUPS};
 pub use ui_state::ServiceFilter;
 use ui_state::{AdBlockState, ServiceState, SyncState};
-use validation::{initial_panel_from_validation_env, seed_validation_virtual_disk};
 pub(crate) use validation::panel_preview_size;
+use validation::{initial_panel_from_validation_env, seed_validation_virtual_disk};
 use virtual_disk_ops::VirtualDiskSession;
 
 use gpui::{
@@ -61,6 +61,7 @@ use gpui_component::{
     resizable::{h_resizable, resizable_panel, ResizableState},
     scroll::{Scrollbar, ScrollbarMode},
     theme::ActiveTheme,
+    tooltip::Tooltip,
     v_flex, VirtualListScrollHandle, TITLE_BAR_HEIGHT,
 };
 use std::{
@@ -286,22 +287,40 @@ impl AppRoot {
             .into_any_element()
     }
 
+    fn nav_row(theme: &gpui_component::theme::Theme, active: bool) -> gpui::Div {
+        div()
+            .w_full()
+            .h(px(32.0))
+            .flex()
+            .items_center()
+            .px_2()
+            .text_sm()
+            .min_w_0()
+            .rounded_md()
+            .border_1()
+            .border_color(theme.sidebar_border)
+            .cursor_pointer()
+            .bg(if active {
+                theme.sidebar_primary
+            } else {
+                theme.sidebar
+            })
+    }
+
     /// 사이드바 그룹 하나를 그린다.
     fn render_nav_group(
         &self,
         title: &'static str,
-        items: &'static [(ActivePanel, &'static str, &'static str)],
+        items: &[(ActivePanel, &'static str, &'static str)],
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = cx.theme();
-        let sidebar = theme.sidebar;
         let sidebar_fg = theme.sidebar_foreground;
-        let active_bg = theme.sidebar_primary;
         let active_fg = theme.sidebar_primary_foreground;
         let muted_fg = theme.muted_foreground;
         let group_border = theme.sidebar_border;
 
-        let mut item_list = v_flex().gap_1();
+        let mut item_list = v_flex().w_full().gap(px(2.0));
 
         for (panel, label, description) in items {
             let panel = *panel;
@@ -310,39 +329,32 @@ impl AppRoot {
             let is_active = self.active_panel == panel;
 
             item_list = item_list.child(
-                div()
+                Self::nav_row(theme, is_active)
                     .id(("nav-item", label.as_ptr() as usize))
                     .debug_selector(move || format!("nav-item-{label}"))
-                    .px_3()
-                    .py_2()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(group_border)
-                    .cursor_pointer()
-                    .bg(if is_active { active_bg } else { sidebar })
                     .hover(|s| s.bg(theme.sidebar_accent))
+                    .tooltip(move |window, cx| Tooltip::new(description).build(window, cx))
                     .on_click(cx.listener(move |this, _ev, window, cx| {
                         this.activate_panel(panel, window, cx);
                     }))
                     .child(
-                        v_flex()
-                            .child(
-                                div()
-                                    .text_color(if is_active { active_fg } else { sidebar_fg })
-                                    .child(label),
-                            )
-                            .child(
-                                div()
-                                    .text_color(if is_active { active_fg } else { muted_fg })
-                                    .child(description),
-                            ),
+                        div()
+                            .debug_selector(move || format!("nav-label-{label}"))
+                            .w_full()
+                            .min_w_0()
+                            .whitespace_nowrap()
+                            .overflow_hidden()
+                            .text_color(if is_active { active_fg } else { sidebar_fg })
+                            .child(label),
                     ),
             );
         }
 
         v_flex()
-            .gap_2()
-            .child(div().px_2().py_1().text_color(muted_fg).child(title))
+            .debug_selector(move || format!("nav-group-{title}"))
+            .w_full()
+            .gap_1()
+            .child(div().px_2().text_xs().text_color(muted_fg).child(title))
             .child(
                 div()
                     .rounded_lg()
@@ -409,7 +421,17 @@ impl Render for AppRoot {
             &[(ActivePanel::Dashboard, "대시보드", "전체 상태 요약")],
             cx,
         );
-        let nav_tools = self.render_nav_group("편의 기능", &NAV_TOOLS, cx);
+        let nav_tools: Vec<_> = NAV_TOOL_GROUPS
+            .iter()
+            .filter_map(|(group, title)| {
+                let items: Vec<_> = NAV_TOOLS
+                    .iter()
+                    .copied()
+                    .filter(|(panel, _, _)| panel.tool_group() == Some(*group))
+                    .collect();
+                (!items.is_empty()).then(|| self.render_nav_group(title, &items, cx))
+            })
+            .collect();
         let nav_system = self.render_nav_group("시스템", &NAV_SYSTEM, cx);
         let ad_block_toggle = self.render_ad_block_toggle(cx);
         let file_sync_toggle = self.render_file_sync_toggle(cx);
@@ -502,19 +524,19 @@ impl Render for AppRoot {
                                             &sidebar_scroll,
                                             v_flex()
                                                 .w_full()
-                                                .p_3()
-                                                .gap_3()
+                                                .p_2()
+                                                .gap_2()
                                                 .child(
                                                     div()
                                                         .px_2()
-                                                        .py_2()
+                                                        .py_1()
                                                         .text_color(sidebar_fg)
                                                         .child("GPUI 편의 도구"),
                                                 )
                                                 .children(ad_block_toggle)
                                                 .child(file_sync_toggle)
                                                 .child(nav_overview)
-                                                .child(nav_tools)
+                                                .children(nav_tools)
                                                 .child(nav_system)
                                                 .into_any_element(),
                                         )),

@@ -13,5 +13,5 @@ disable-model-invocation: true
 
 문서 형식 검사·내용 검토는 [검증 절차](../../../docs/VERIFICATION.md#문서-전용-검증),
 협업 동기화는 [docs-sync 역할](../../../.github/agents/docs-sync.agent.md)이 정본이다.
-전역 docs-canon을 사용할 때도 이 저장소의 배치·완료 게이트가 우선한다.
+전역 `docs-canon`(별칭 `canon`)을 사용할 때도 이 저장소의 배치·완료 게이트가 우선한다.
 이 폴더의 assets는 구형 선택 예시이며 현재 정본 생성 규칙이 아니다.

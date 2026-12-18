@@ -1,6 +1,6 @@
 use super::*;
 
-// Public synthetic fixtures from the first 60 lines of PCF OpenSslPasswordTests.
+// Synthetic interoperability fixtures from the reference OpenSslPasswordTests.
 const FIXTURES: [(&str, &str, &str); 3] = [
     (
         "U2FsdGVkX1+b5h0SvbXAQvHcO2SAg9y/LUWKhQkWDX0=",
@@ -20,7 +20,7 @@ const FIXTURES: [(&str, &str, &str); 3] = [
 ];
 
 #[test]
-fn decrypts_all_three_pcf_fixtures_and_reports_digest() {
+fn decrypts_all_three_openssl_fixtures_and_reports_digest() {
     for (cipher, expected, digest) in FIXTURES {
         assert_eq!(
             decrypt(cipher, "911").unwrap(),
@@ -30,7 +30,7 @@ fn decrypts_all_three_pcf_fixtures_and_reports_digest() {
 }
 
 #[test]
-fn fixed_salt_encryption_matches_all_three_pcf_fixtures() {
+fn fixed_salt_encryption_matches_all_three_openssl_fixtures() {
     for (expected, text, digest) in FIXTURES {
         let payload = STANDARD.decode(expected).unwrap();
         let salt: [u8; 8] = payload[8..16].try_into().unwrap();
@@ -45,7 +45,7 @@ fn fixed_salt_encryption_matches_all_three_pcf_fixtures() {
 }
 
 #[test]
-fn decrypts_pcf_wrapped_utf8_fixture() {
+fn decrypts_openssl_wrapped_utf8_fixture() {
     let cipher = "U2FsdGVkX1+JLQ9bnHje6pBYM1udmpsdqR4W2djU88EMslQzMfBOBwBbsxgD2e/Y\n\
                   23NEDsNv8Sv7yegBf7yfzGRM5SrS/I4GO58+P1XU/KtxtgQgvJ0Ah9+WgYbsheGG\n\
                   Fw4tuquDiB4nb7tnool5kQ==";

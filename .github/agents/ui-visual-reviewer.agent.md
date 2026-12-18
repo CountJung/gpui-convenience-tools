@@ -18,6 +18,15 @@ desktop run as a universal completion requirement.
 
 ## Method
 
+For a usability audit, inventory the active panels and walk each primary task from
+entry through result or cancellation. Prioritize the reported screen. Review the
+available **pane** width (including saved sidebar and divider positions), not only
+window width. For tables, compare readable column minima and end-of-scroll access;
+for forms, check wrapping and keyboard reachability before proposing horizontal scroll.
+Return source or capture evidence, impact, priority and a testable next action for
+the coordinating agent's TODO. Separate observed defects from risks and keep
+working layouts as explicit no-change findings.
+
 1. Map each criterion to existing GPUI tests, captures, or a needed live OS check.
    State assertions matter; a no-panic or element-exists check does not prove behavior.
 2. Use existing evidence when evidence review is requested. Identify its build and

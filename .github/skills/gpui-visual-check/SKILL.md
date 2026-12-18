@@ -117,6 +117,15 @@ div().debug_selector(|| "sync-apply-paths".to_string())
 
 ## 3. 실제 화면 검증 — `CLAUDE_LOCAL` (Windows 로컬 하네스)
 
+### 입력 전 표면·복원 지원 확인
+
+공통 지침의 실행 표면 하드 게이트를 먼저 적용한다. 포인터·포커스 복원이 필요한데
+현재 `DESKTOP` 공식 API가 저장·복원·사용자 개입 감지를 지원하지 않으면 입력하지 않는다.
+PowerShell 하네스를 같은 Desktop 세션에 섞어 입력·포커스 복원을 우회하지 않는다.
+비활성 `Capture`, `-InitialPanel`·설정 시드와 GPUI 이벤트 테스트를 우선 사용하고,
+꼭 필요한 실제 OS 입력만 하네스 사용이 허용된 `CLAUDE_LOCAL` 환경에 인계한다.
+아래 명령은 그 허용된 환경에서만 실행한다.
+
 ### 기본 흐름
 
 ```powershell
@@ -143,8 +152,9 @@ scripts\Invoke-ClaudeVisualCheck.ps1 -Action Stop
   (예: 서비스 목록 조회)은 기본 대기(700ms)보다 오래 걸릴 수 있어 재캡처가 필요하다.
 - 캡처만 필요한 단계는 `Capture`를 우선한다. 입력 동작의 JSON `restore`에서 커서·포커스가
   `restored`인지 확인하고, `skipped-*`·`failed*`이면 실제 복원되지 않은 이유를 보고한다.
-  사용자가 검증 중 포커스나 커서를 옮긴 경우 하네스는 이를 덮어쓰지 않는다. 입력 전 짧은
-  화면 점유를 알리는 규칙은 복원 기능이 있어도 그대로 적용한다.
+  `finally` 호출만으로 성공을 판정하지 않는다. 공통 지침대로 커서 또는 포커스 중 하나라도
+  사용자 개입이 감지되면 입력을 중단하고 **둘 다 복원하지 않는지** 확인한다. 생략과 API
+  미지원·실패를 구분해 기록한다. 입력 전 짧은 화면 점유 안내는 복원 기능이 있어도 유지한다.
 
 ### 상태 재현 (`-SeedConfig`·`-SeedHistory`·`-InitialPanel`)
 
@@ -198,6 +208,8 @@ scripts\Invoke-ClaudeVisualCheck.ps1 -Action Stop
 지원되지 않는 화면 도구의 초기화를 시도하지 않는다. 관련 자동 테스트 또는
 `scripts/Verify-Workspace.ps1`로 검증하고 꼭 필요한 화면·OS 조건만 `DESKTOP_PENDING`으로
 인계한다. 에이전트 이름이 아니라 현재 런타임의 실제 지원 여부로 판단한다.
+공식 캡처가 가능해도 복원 API가 없으면 입력까지 허용된 것은 아니다. 초기 시드·비활성 캡처로
+표시를 확인하고 내부 조작은 GPUI 테스트로 검증한다. 필수 OS 입력은 위 표면 게이트에 따라 인계한다.
 
 ---
 

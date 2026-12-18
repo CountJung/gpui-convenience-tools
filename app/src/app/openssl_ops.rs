@@ -1,4 +1,4 @@
-//! PCF 호환 변환의 입력·실행·설정 저장. 작업 텍스트는 메모리에만 둔다.
+//! OpenSSL enc 호환 변환의 입력·실행·설정 저장. 작업 텍스트는 메모리에만 둔다.
 use gpui::{AppContext, Context, Entity, ScrollHandle, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 
@@ -133,12 +133,8 @@ impl AppRoot {
                     )
                 })
         } else {
-            crate::openssl_codec::decrypt(&text, passphrase).map(|(text, digest)| {
-                (
-                    text,
-                    format!("디코딩 완료 · {digest} · 끝 CR/LF 제거(PCF 호환)"),
-                )
-            })
+            crate::openssl_codec::decrypt(&text, passphrase)
+                .map(|(text, digest)| (text, format!("디코딩 완료 · {digest} · 끝 CR/LF 제거")))
         };
         match result {
             Ok((text, status)) => {

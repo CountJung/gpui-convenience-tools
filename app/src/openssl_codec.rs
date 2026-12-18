@@ -1,4 +1,4 @@
-//! Bounded, in-process PCF/OpenSSL `enc -aes-256-cbc -a` compatibility codec.
+//! Bounded, in-process OpenSSL `enc -aes-256-cbc -a` compatibility codec.
 //!
 //! Uses PKCS#7 and legacy EVP_BytesToKey (one iteration), not PBKDF2. Encryption
 //! uses SHA256; decryption tries SHA256, then MD5. This legacy format has **no
@@ -26,7 +26,7 @@ const DECRYPT_ERROR: &str = "OpenSSL decryption failed: invalid passphrase, padd
 
 /// Encrypts UTF-8 text with a fresh OS-random eight-byte salt and SHA256 KDF.
 ///
-/// The caller controls `append_newline`; pass `true` for PCF's default/`echo`
+/// The caller controls `append_newline`; pass `true` for Linux `echo`
 /// behavior (append exactly one LF, even if the text already ends in a newline).
 /// Returns unwrapped Base64 of `Salted__ || salt || AES-256-CBC ciphertext`.
 /// Text and passphrase must each be at most [`MAX_INPUT_BYTES`] UTF-8 bytes.
@@ -50,11 +50,11 @@ pub fn encrypt(text: &str, passphrase: &str, append_newline: bool) -> Result<Str
     ))
 }
 
-/// Decrypts PCF/OpenSSL Base64, returning text and the digest (`"SHA256"`/`"MD5"`).
+/// Decrypts OpenSSL Base64, returning text and the digest (`"SHA256"`/`"MD5"`).
 ///
 /// Removes Unicode whitespace from Base64 (including OpenSSL line wrapping),
 /// requires the salted header, complete AES blocks, valid PKCS#7 and strict UTF-8,
-/// then removes **only trailing CR and LF** like PCF. Leading/internal whitespace,
+/// then removes **only trailing CR and LF** for text interoperability. Leading/internal whitespace,
 /// spaces, tabs and embedded NUL are preserved. Tries MD5 if SHA256 fails either
 /// padding or UTF-8 validation. No lossy UTF-8 conversion is performed.
 ///

@@ -7,13 +7,16 @@ GPUI 기반 다용도 데스크탑 보조 도구 모음의 단계 범위와 현�
 ## 현재 단계
 
 - 광고 창 축소·카카오톡 자리 회수: 사용자 실제 확인으로 수용 종료.
-- 사용자 설정 복원: 격리 검증 완료, 기존 사용자 프로필 재시작 확인이 남아 있다.
+- 사용자 설정 복원: [기존 사용자 프로필 재시작 확인](VERIFICATION_RECORDS.md#c002-settings-evidence) 완료.
 - VirtualBox 오프라인 탐색: NTFS 탐색·복사와 화면 수용에 이어 [VDI 파일 선택·취소](VERIFICATION_RECORDS.md#vde023-picker)까지 확인해 Phase O 필수 검증을 마쳤다.
 - 파일 동기화: 제외 패턴·진행률·실시간 감시·링크/정션·이력까지 구현·검증 이력으로 이동.
 - OpenSSL 암복호화 `SSL-001`: 2026-10-21 사용자 확인으로 수용 종료.
   구현과 반영 상태는 [구현 이력](IMPLEMENTATION_HISTORY.md#ssl001-implementation-stage),
   검증·사용자 확인은 [검증 기록](VERIFICATION_RECORDS.md#ssl001-evidence)을 따른다.
-- 구조 개선: 스플리터 입력→저장→재로드 단언 보강이 남아 있다.
+- 구조 개선: [사이드바 폭 조절·전체 저장·재시작 확인](VERIFICATION_RECORDS.md#g003-splitter-evidence) 완료.
+- 범용 명칭·컴팩트 사이드바 `UX-001`: 용도별 그룹·한 줄 메뉴·설명 툴팁과 명칭 정리를 완료했다.
+  구현·자동 검증·Windows 직접 관찰 범위는 [구현 이력](IMPLEMENTATION_HISTORY.md#ux001-implementation-stage)과
+  [검증 기록](VERIFICATION_RECORDS.md#ux001-evidence)을 따른다.
 - 타임스탬프 변환 `TIME-001`: 양방향 변환·시간대 저장·Windows 화면과 자동 검증 완료.
   [구현 이력](IMPLEMENTATION_HISTORY.md#time001-implementation-stage)과
   [검증 기록](VERIFICATION_RECORDS.md#time001-evidence)을 따른다.
@@ -53,6 +56,7 @@ TIME·E 작업의 Git 반영·후속 결과는 [검증 기록](VERIFICATION_RECO
 
 [구현 이력](IMPLEMENTATION_HISTORY.md)의 각 단계에서 당시 구현·커밋·검증 경계를 찾는다.
 이력의 '진행 예정'·'착수' 표기는 당시 상태이며 현재 대기열이 아니다.
+2026-11-19 UI/UX 점검 6건(UX-003~008)은 아래 완료 이력으로 이관했다.
 
 - [UX-008 — 최소 창에서 주요 조작과 결과 도달](IMPLEMENTATION_HISTORY.md#ux008-implementation-stage): 에이전트 검증 완료.
 - [UX-006 — 프로세스 경로와 로그 원문 확인](IMPLEMENTATION_HISTORY.md#ux006-implementation-stage)
@@ -61,6 +65,9 @@ TIME·E 작업의 Git 반영·후속 결과는 [검증 기록](VERIFICATION_RECO
 - [UX-005 — 좁은 VDI 파일 목록에서 모든 열에 접근](IMPLEMENTATION_HISTORY.md#ux005-implementation-stage)
 - [UX-003 — Windows 서비스 목록 우선 배치](IMPLEMENTATION_HISTORY.md#ux003-implementation-stage)
 
+- [UX-002 — 검증 도구의 입력 직후 복원](IMPLEMENTATION_HISTORY.md#ux002-implementation-stage): 모의 검증 완료.
+- [UX-001 — 범용 명칭과 컴팩트 사이드바](IMPLEMENTATION_HISTORY.md#ux001-implementation-stage):
+  명칭·그룹·한 줄 메뉴·툴팁과 자동 검증·Windows 직접 관찰 완료.
 - [E-001 — 클립보드 히스토리](IMPLEMENTATION_HISTORY.md#e001-implementation-stage):
   로컬 정책·보관·UI·설정 복원과 Windows 합성 화면 검증 완료.
 - [E-003 — 빠른 실행기](IMPLEMENTATION_HISTORY.md#e003-implementation-stage):

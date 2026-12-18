@@ -14,7 +14,8 @@
    선택·포커스, 스크롤 offset, `debug_bounds`를 단언한다. 앱 내부 동작은 이 경로로 충분하다.
 2. **데스크톱 black-box 검증** — Windows에서 release 바이너리를 격리 실행하고
    `scripts/Invoke-ClaudeVisualCheck.ps1` 또는 데스크톱 handoff 절차로 실제 창 전환·스크롤·
-   캡처를 확인한다. 화면 표시와 OS 연동 경계에 필요한 경우만 추가한다.
+   캡처를 확인한다. 화면 표시와 OS 연동 경계에 필요한 경우만 추가하며
+   [실행 표면 하드 게이트](DEVELOPMENT_GUIDE.md#실행-표면-하드-게이트)를 먼저 통과해야 한다.
 
 하네스가 지원하지 않는 내부 입력은 의미 있는 GPUI 테스트로 검증한다. OS 경계의 자동화가
 어려우면 사용자 직접 확인을 기록할 수 있다. 두 담당자의 실제 화면 반복 검증은 기본
@@ -42,8 +43,11 @@
 저장소 루트에서 실행한다. 설치 경로가 다르면 실제 전역 checker 경로를 사용한다.
 
 ```powershell
-$checker = Join-Path $env:USERPROFILE '.agents/skills/docs-canon/scripts/check_docs.py'
-if (-not (Test-Path -LiteralPath $checker)) { throw 'docs-canon checker 설치 위치를 확인하세요.' }
+$checker = 'canon', 'canonical', 'docs-canon' |
+    ForEach-Object { Join-Path $env:USERPROFILE ".agents/skills/$_/scripts/check_docs.py" } |
+    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+    Select-Object -First 1
+if (-not $checker) { throw 'canon 문서 검사기 설치 위치를 확인하세요.' }
 python $checker . --registry docs/README.md
 python $checker . --registry docs/README.md --changed
 pwsh -NoProfile -File .\scripts\Assert-ProjectDocs.ps1
@@ -105,8 +109,12 @@ scripts\Invoke-ClaudeVisualCheck.ps1 -Action Stop
 
 `Capture`만으로 충분하면 전역 입력을 보내지 않는다. 입력이 필요했다면 각 동작의
 `restore.cursor`·`restore.focus`와 `Start`/`Stop`의 포커스 복원 결과를 확인한다.
-복원 실패는 그대로 기록한다. `skipped-focus-changed`만으로 입력 불가능이나 사용자 작업 중을
-판단하지 않는다. 화면 점유 가능성은 입력 전에 알린다.
+입력 전 저장·복원·개입 감지의 API 지원을 확인하고, 복원이 필요한데 미지원이면 입력하지 않는다.
+Desktop에서 PowerShell UI를 섞어 우회하지 않고, 비활성 캡처·초기 시드·GPUI 테스트로 대체하거나
+필수 OS 입력만 허용된 `CLAUDE_LOCAL`에 인계한다. 화면 점유 가능성은 입력 전에 알린다.
+성공·예외의 `finally` 복원 경로와 실제 결과를 구분한다. 커서 또는 포커스 개입이 감지되면
+둘 다 복원하지 않는지 확인하고 생략 사유를 기록한다. API 미지원·실패를 성공으로 바꾸지 않는다.
+`skipped-focus-changed`만으로 입력 불가능이나 사용자 작업 중을 판단하지 않는다.
 
 VS Code/Codex의 `IDE` 표면에서는 화면 조작을 시도하지 않고 다음으로 handoff를 준비한다.
 
@@ -140,6 +148,14 @@ SHA-256을 기록한다. Visual Reviewer는 필요한 항목만 선택 검토하
 
 사용자 수동 확인은 해당 OS/화면 조건의 `USER_ACCEPTED` 증거로 기록한다. 수행하지 않은
 실제 조작을 통과했다고 쓰지 않으며, 아직 필요한 OS 검증은 `N/A`로 생략하지 않는다.
+
+<a id="ux002-verification"></a>
+
+## UX-002 — 포인터·포커스 복원 안전 계약
+
+구현·모의 검증은 완료했으며 결과와 정적 리뷰 상태는 [UX-002 기록](VERIFICATION_RECORDS.md#ux002-evidence),
+개발 도구 실측은 [PROJECT_MAP](PROJECT_MAP.md#개발검증-도구)을 따른다. 실OS 복원은 미실행이며
+모의 PASS를 실제 복원 성공으로 표시하지 않는다. 별도 실OS 필수 게이트를 새로 만들지 않는다.
 
 ## 작업별 체크 매트릭스
 

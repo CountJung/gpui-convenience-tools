@@ -88,8 +88,11 @@ param(
     [double]$ToX = -1,
     [double]$ToY = -1,
     [int]$Delta = -3,
+    [ValidateRange(1, 16384)]
     [int]$Width = 1000,
+    [ValidateRange(1, 16384)]
     [int]$Height = 700,
+    [ValidateRange(0, 60000)]
     [int]$SettleMs = 700,
 
     # Key 전용. 현재 지원하는 검증 키 조합.
@@ -148,6 +151,7 @@ public static class ClaudeVisualInterop {
 "@
 
 [void][ClaudeVisualInterop]::SetProcessDPIAware()
+. (Join-Path $PSScriptRoot 'visual-validation\DesktopInputState.ps1')
 
 $PW_RENDERFULLCONTENT = 2
 $MOUSEEVENTF_MOVE = 0x0001
@@ -219,13 +223,15 @@ function Resolve-ClientPoint([IntPtr]$hwnd, [double]$fx, [double]$fy) {
 
 # SendInput은 데스크톱 전역 입력이다. 대상 창이 포그라운드가 아니면 사용자가 보고 있는 다른
 # 창으로 입력이 새어 들어가므로, 확인에 실패하면 입력을 보내지 않고 중단한다.
-function Assert-ForegroundTarget([IntPtr]$hwnd) {
+function Assert-ForegroundTarget([IntPtr]$hwnd, $state) {
     $SW_RESTORE = 9
     $currentThread = [ClaudeVisualInterop]::GetCurrentThreadId()
 
-    for ($attempt = 0; $attempt -lt 5; $attempt++) {
-        $foreground = [ClaudeVisualInterop]::GetForegroundWindow()
-        if ($foreground -eq $hwnd) { return }
+    # 활성화는 한 번만 요청한다. 대기 중 전환된 사용자 창을 다시 빼앗지 않는다.
+    Assert-OriginalCursor $state
+    $foreground = [ClaudeVisualInterop]::GetForegroundWindow()
+    if ($foreground -ne $hwnd) {
+        if ($foreground -ne $state.foreground) { throw "전경 창이 바뀌어 입력을 중단했다." }
 
         # Windows는 포그라운드를 소유하지 않은 프로세스의 `SetForegroundWindow`를 무시한다.
         # 현재 포그라운드 스레드에 입력 큐를 붙이는 동안에만 전환이 허용된다.
@@ -244,7 +250,11 @@ function Assert-ForegroundTarget([IntPtr]$hwnd) {
                 [void][ClaudeVisualInterop]::AttachThreadInput($currentThread, $foregroundThread, $false)
             }
         }
-        Start-Sleep -Milliseconds 400
+        for ($attempt = 0; $attempt -lt 10; $attempt++) {
+            Assert-OriginalCursor $state
+            if ([ClaudeVisualInterop]::GetForegroundWindow() -ne $foreground) { break }
+            Start-Sleep -Milliseconds 40
+        }
     }
 
     $foreground = [ClaudeVisualInterop]::GetForegroundWindow()
@@ -258,78 +268,6 @@ function Assert-TargetStillForeground([IntPtr]$hwnd) {
     if ([ClaudeVisualInterop]::GetForegroundWindow() -ne $hwnd) {
         throw "입력 중 포그라운드가 바뀌어 다른 창으로의 입력을 중단했다."
     }
-}
-
-function Get-DesktopInputState {
-    $cursor = New-Object ClaudeVisualInterop+POINT
-    if (-not [ClaudeVisualInterop]::GetCursorPos([ref]$cursor)) {
-        throw "입력 전 커서 위치를 읽지 못했다."
-    }
-    return [PSCustomObject]@{
-        foreground = [ClaudeVisualInterop]::GetForegroundWindow()
-        cursorX = $cursor.X
-        cursorY = $cursor.Y
-    }
-}
-
-function Assert-CursorStillControlled($point) {
-    $current = New-Object ClaudeVisualInterop+POINT
-    if (-not [ClaudeVisualInterop]::GetCursorPos([ref]$current)) {
-        throw "입력 중 커서 위치를 읽지 못했다."
-    }
-    if ([Math]::Abs($current.X - $point.X) -gt 3 -or
-        [Math]::Abs($current.Y - $point.Y) -gt 3) {
-        throw "입력 중 커서가 다른 위치로 이동해 추가 입력을 중단했다."
-    }
-}
-
-# 대상 창이 아직 포그라운드일 때만 이전 창으로 되돌린다. 검증 도중 사용자가 다른 창을
-# 선택했다면 그 선택이 더 최신 의사이므로 포커스를 다시 빼앗지 않는다.
-function Restore-ForegroundIfStillTarget([IntPtr]$target, [IntPtr]$previous) {
-    if ($previous -eq $target) { return "unchanged" }
-    if ([ClaudeVisualInterop]::GetForegroundWindow() -ne $target) { return "skipped-focus-changed" }
-    if ($previous -eq [IntPtr]::Zero -or -not [ClaudeVisualInterop]::IsWindow($previous)) {
-        return "skipped-missing-window"
-    }
-
-    $currentThread = [ClaudeVisualInterop]::GetCurrentThreadId()
-    $targetThread = [ClaudeVisualInterop]::GetWindowThreadProcessId($target, [IntPtr]::Zero)
-    $attached = $false
-    if ($targetThread -ne 0 -and $targetThread -ne $currentThread) {
-        $attached = [ClaudeVisualInterop]::AttachThreadInput($currentThread, $targetThread, $true)
-    }
-    try {
-        [void][ClaudeVisualInterop]::SetForegroundWindow($previous)
-    }
-    finally {
-        if ($attached) {
-            [void][ClaudeVisualInterop]::AttachThreadInput($currentThread, $targetThread, $false)
-        }
-    }
-    if ([ClaudeVisualInterop]::GetForegroundWindow() -eq $previous) { return "restored" }
-    return "failed"
-}
-
-function Restore-DesktopInputState($state, [IntPtr]$target, $controlledPoint) {
-    $cursorStatus = "unchanged"
-    if ($null -ne $controlledPoint) {
-        $current = New-Object ClaudeVisualInterop+POINT
-        if (-not [ClaudeVisualInterop]::GetCursorPos([ref]$current)) {
-            $cursorStatus = "failed-read"
-        }
-        elseif ([Math]::Abs($current.X - $controlledPoint.X) -gt 3 -or
-                [Math]::Abs($current.Y - $controlledPoint.Y) -gt 3) {
-            $cursorStatus = "skipped-cursor-changed"
-        }
-        elseif ([ClaudeVisualInterop]::SetCursorPos($state.cursorX, $state.cursorY)) {
-            $cursorStatus = "restored"
-        }
-        else {
-            $cursorStatus = "failed-set"
-        }
-    }
-    $focusStatus = Restore-ForegroundIfStillTarget $target ([IntPtr]$state.foreground)
-    return [ordered]@{ cursor = $cursorStatus; focus = $focusStatus }
 }
 
 function Send-MouseInput([uint32]$flags, [uint32]$data) {
@@ -380,30 +318,26 @@ function Send-KeyInput([ushort]$virtualKey, [bool]$keyUp) {
     }
 }
 
-function Send-KeyChord([string]$chord, [IntPtr]$target) {
+function Send-KeyChord([string]$chord, [IntPtr]$target, $state) {
     switch ($chord) {
         "Ctrl+A" {
-            $controlDown = $false
+            $controlDown = $aDown = $false
             try {
+                Assert-OriginalCursor $state
                 Assert-TargetStillForeground $target
                 Send-KeyInput $VK_CONTROL $false
                 $controlDown = $true
                 Start-Sleep -Milliseconds 80
+                Assert-OriginalCursor $state
                 Assert-TargetStillForeground $target
                 Send-KeyInput $VK_A $false
+                $aDown = $true
                 Start-Sleep -Milliseconds 80
-                Assert-TargetStillForeground $target
-                Send-KeyInput $VK_A $true
-                Start-Sleep -Milliseconds 80
-                Assert-TargetStillForeground $target
-                Send-KeyInput $VK_CONTROL $true
-                $controlDown = $false
             }
             finally {
-                if ($controlDown) {
-                    # 중간 실패에도 전역 Ctrl 키가 눌린 채 남지 않게 한다.
-                    Send-KeyInput $VK_CONTROL $true
-                }
+                # 포커스 전환·예외가 있어도 누른 키만 역순으로 해제한다.
+                try { if ($aDown) { Send-KeyInput $VK_A $true } }
+                finally { if ($controlDown) { Send-KeyInput $VK_CONTROL $true } }
             }
         }
         default { throw "지원하지 않는 키 조합이다: $chord" }
@@ -475,6 +409,10 @@ switch ($Action) {
         $sessionId = [Guid]::NewGuid().ToString("N")
         $sessionRoot = Join-Path ([System.IO.Path]::GetTempPath()) ($tempPrefix + $sessionId)
         $appData = Join-Path $sessionRoot "appdata"
+        $process = $null
+        $hwnd = [IntPtr]::Zero
+        $launchInputState = $launchRestore = $null
+        try {
         New-Item -ItemType Directory -Force -Path $appData | Out-Null
         New-Item -ItemType Directory -Force -Path (Join-Path $sessionRoot "source") | Out-Null
         New-Item -ItemType Directory -Force -Path (Join-Path $sessionRoot "target") | Out-Null
@@ -607,7 +545,8 @@ switch ($Action) {
                     $env:GPUI_CONVENIENCE_TOOLS_VBOXMANAGE = $defaultVboxManage
                 }
             }
-            $launchForeground = [ClaudeVisualInterop]::GetForegroundWindow()
+            $launchInputState = Get-DesktopInputState
+            $launchForeground = $launchInputState.foreground
             $process = Start-Process -FilePath $BinaryPath -PassThru
         }
         finally {
@@ -671,15 +610,16 @@ switch ($Action) {
             if ($process.MainWindowHandle -ne [IntPtr]::Zero) { $hwnd = $process.MainWindowHandle; break }
         }
         if ($hwnd -eq [IntPtr]::Zero) {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
-            Remove-Item -Recurse -Force $sessionRoot -ErrorAction SilentlyContinue
             throw "30초 안에 주 창이 나타나지 않았다."
         }
 
-        [void][ClaudeVisualInterop]::MoveWindow($hwnd, 120, 120, $Width, $Height, $true)
+        if (-not [ClaudeVisualInterop]::MoveWindow($hwnd, 120, 120, $Width, $Height, $true)) {
+            throw "검증 창 배치에 실패했다."
+        }
+        $launchRestore = Restore-DesktopInputState $launchInputState $hwnd $null
+        $launchFocusRestore = $launchRestore.focus
         Start-Sleep -Milliseconds $SettleMs
         $rect = Get-WindowRect $hwnd
-        $launchFocusRestore = Restore-ForegroundIfStillTarget $hwnd $launchForeground
 
         New-Item -ItemType Directory -Force -Path $validationRoot | Out-Null
         $session = [ordered]@{
@@ -696,11 +636,46 @@ switch ($Action) {
             appData = $appData
             captureRoot = $captureRoot
             priorForegroundHandle = [int64]$launchForeground
+            priorCursorX = $launchInputState.cursorX
+            priorCursorY = $launchInputState.cursorY
+            launchRestore = $launchRestore
             launchFocusRestore = $launchFocusRestore
             startedAtUtc = [DateTime]::UtcNow.ToString("o")
         }
         $session | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $sessionPath -Encoding UTF8
         $session | ConvertTo-Json -Depth 4
+        }
+        catch {
+            $startError = $_
+            # 성공 경로만 아니라 실행·대기·세션 저장 실패도 소유 프로세스와 상태를 정리한다.
+            try {
+                if ($null -ne $process -and -not $process.HasExited) {
+                    if ($hwnd -eq [IntPtr]::Zero) { $process.Refresh(); $hwnd = $process.MainWindowHandle }
+                    if ($null -ne $launchInputState -and $hwnd -ne [IntPtr]::Zero) {
+                        if ($null -eq $launchRestore) { $launchRestore = Restore-DesktopInputState $launchInputState $hwnd $null }
+                        Write-Warning ("Start failed; restore=" + ($launchRestore | ConvertTo-Json -Compress))
+                    }
+                }
+            }
+            catch { Write-Warning ("Start focus cleanup failed: " + $_.Exception.Message) }
+            try {
+                if ($null -ne $process -and -not $process.HasExited) {
+                    $process.Kill()
+                    [void]$process.WaitForExit(5000)
+                }
+            }
+            catch { Write-Warning ("Start process cleanup failed: " + $_.Exception.Message) }
+            try {
+                if ($null -ne $process -and -not $process.HasExited) {
+                    throw "종료를 확인하지 못해 격리 폴더를 보존했다. PID=$($process.Id) path=$sessionRoot"
+                }
+                $expectedRoot = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ($tempPrefix + $sessionId)))
+                if ([IO.Path]::GetFullPath($sessionRoot) -ne $expectedRoot) { throw "세션 정리 경로가 생성 경로와 다르다." }
+                if (Test-Path -LiteralPath $sessionRoot) { Remove-Item -LiteralPath $sessionRoot -Recurse -Force -ErrorAction Stop }
+            }
+            catch { Write-Warning ("Start temporary directory cleanup failed: " + $_.Exception.Message) }
+            throw $startError
+        }
     }
 
     "Capture" {
@@ -713,10 +688,13 @@ switch ($Action) {
         $session = Read-Session
         $hwnd = [IntPtr][int64]$session.windowHandle
         $inputState = Get-DesktopInputState
+        $inputError = $null
         $controlledPoint = $null
         try {
-            Assert-ForegroundTarget $hwnd
+            Assert-ForegroundTarget $hwnd $inputState
             $point = Resolve-ClientPoint $hwnd $X $Y
+            Assert-OriginalCursor $inputState
+            Assert-TargetStillForeground $hwnd
             if (-not [ClaudeVisualInterop]::SetCursorPos($point.X, $point.Y)) {
                 throw "휠 입력 위치로 커서를 옮기지 못했다."
             }
@@ -729,13 +707,14 @@ switch ($Action) {
                 Assert-TargetStillForeground $hwnd
                 Assert-CursorStillControlled $point
                 Send-MouseInput $MOUSEEVENTF_WHEEL $step
-                Start-Sleep -Milliseconds 120
+                if ($i + 1 -lt $notches) { Start-Sleep -Milliseconds 120 }
             }
-            Start-Sleep -Milliseconds $SettleMs
         }
+        catch { $inputError = $_; throw }
         finally {
-            $restore = Restore-DesktopInputState $inputState $hwnd $controlledPoint
+            $restore = Complete-DesktopInput $inputState $hwnd $controlledPoint $inputError
         }
+        Start-Sleep -Milliseconds $SettleMs
         [ordered]@{
             action = "Wheel"; at = ("{0},{1}" -f $point.X, $point.Y)
             notches = $notches; direction = $(if ($Delta -lt 0) { "down" } else { "up" })
@@ -747,11 +726,14 @@ switch ($Action) {
         $session = Read-Session
         $hwnd = [IntPtr][int64]$session.windowHandle
         $inputState = Get-DesktopInputState
+        $inputError = $null
         $controlledPoint = $null
         $buttonDown = $false
         try {
-            Assert-ForegroundTarget $hwnd
+            Assert-ForegroundTarget $hwnd $inputState
             $point = Resolve-ClientPoint $hwnd $X $Y
+            Assert-OriginalCursor $inputState
+            Assert-TargetStillForeground $hwnd
             if (-not [ClaudeVisualInterop]::SetCursorPos($point.X, $point.Y)) {
                 throw "클릭 위치로 커서를 옮기지 못했다."
             }
@@ -764,8 +746,8 @@ switch ($Action) {
             Start-Sleep -Milliseconds 60
             Send-MouseInput $MOUSEEVENTF_LEFTUP 0
             $buttonDown = $false
-            Start-Sleep -Milliseconds $SettleMs
         }
+        catch { $inputError = $_; throw }
         finally {
             try {
                 if ($buttonDown) {
@@ -774,9 +756,10 @@ switch ($Action) {
                 }
             }
             finally {
-                $restore = Restore-DesktopInputState $inputState $hwnd $controlledPoint
+                $restore = Complete-DesktopInput $inputState $hwnd $controlledPoint $inputError
             }
         }
+        Start-Sleep -Milliseconds $SettleMs
         [ordered]@{
             action = "Click"; at = ("{0},{1}" -f $point.X, $point.Y); restore = $restore
         } | ConvertTo-Json -Depth 3
@@ -789,12 +772,15 @@ switch ($Action) {
         $session = Read-Session
         $hwnd = [IntPtr][int64]$session.windowHandle
         $inputState = Get-DesktopInputState
+        $inputError = $null
         $controlledPoint = $null
         $buttonDown = $false
         try {
-            Assert-ForegroundTarget $hwnd
+            Assert-ForegroundTarget $hwnd $inputState
             $start = Resolve-ClientPoint $hwnd $X $Y
             $end = Resolve-ClientPoint $hwnd $ToX $ToY
+            Assert-OriginalCursor $inputState
+            Assert-TargetStillForeground $hwnd
             if (-not [ClaudeVisualInterop]::SetCursorPos($start.X, $start.Y)) {
                 throw "드래그 시작 위치로 커서를 옮기지 못했다."
             }
@@ -823,8 +809,8 @@ switch ($Action) {
             }
             Send-MouseInput $MOUSEEVENTF_LEFTUP 0
             $buttonDown = $false
-            Start-Sleep -Milliseconds $SettleMs
         }
+        catch { $inputError = $_; throw }
         finally {
             try {
                 if ($buttonDown) {
@@ -833,9 +819,10 @@ switch ($Action) {
                 }
             }
             finally {
-                $restore = Restore-DesktopInputState $inputState $hwnd $controlledPoint
+                $restore = Complete-DesktopInput $inputState $hwnd $controlledPoint $inputError
             }
         }
+        Start-Sleep -Milliseconds $SettleMs
         [ordered]@{
             action = "Drag"
             from = ("{0},{1}" -f $start.X, $start.Y)
@@ -848,15 +835,17 @@ switch ($Action) {
         $session = Read-Session
         $hwnd = [IntPtr][int64]$session.windowHandle
         $inputState = Get-DesktopInputState
+        $inputError = $null
         try {
-            Assert-ForegroundTarget $hwnd
+            Assert-ForegroundTarget $hwnd $inputState
             Assert-TargetStillForeground $hwnd
-            Send-KeyChord $KeyChord $hwnd
-            Start-Sleep -Milliseconds $SettleMs
+            Send-KeyChord $KeyChord $hwnd $inputState
         }
+        catch { $inputError = $_; throw }
         finally {
-            $restore = Restore-DesktopInputState $inputState $hwnd $null
+            $restore = Complete-DesktopInput $inputState $hwnd $null $inputError
         }
+        Start-Sleep -Milliseconds $SettleMs
         [ordered]@{ action = "Key"; chord = $KeyChord; restore = $restore } | ConvertTo-Json -Depth 3
     }
 
@@ -895,6 +884,7 @@ switch ($Action) {
         # PID 재사용으로 남의 프로세스를 죽이지 않도록 경로와 시작 시각을 함께 확인한다.
         $process = Get-Process -Id ([int]$session.processId) -ErrorAction SilentlyContinue
         $stopFocusRestore = "unchanged"
+        $stopRestore = [ordered]@{ cursor = "unchanged"; focus = "unchanged" }
         if ($null -ne $process) {
             $expectedBinary = [System.IO.Path]::GetFullPath([string]$session.binaryPath)
             $actualBinary = [System.IO.Path]::GetFullPath([string]$process.Path)
@@ -908,7 +898,20 @@ switch ($Action) {
             if ($session.PSObject.Properties.Name -contains "priorForegroundHandle") {
                 $targetWindow = [IntPtr][int64]$session.windowHandle
                 $previousWindow = [IntPtr][int64]$session.priorForegroundHandle
-                $stopFocusRestore = Restore-ForegroundIfStillTarget $targetWindow $previousWindow
+                if ($session.PSObject.Properties.Name -contains "priorCursorX") {
+                    $priorState = [PSCustomObject]@{
+                        foreground = $previousWindow
+                        cursorX = $session.priorCursorX
+                        cursorY = $session.priorCursorY
+                    }
+                    $stopRestore = Restore-DesktopInputState $priorState $targetWindow $null
+                    $stopFocusRestore = $stopRestore.focus
+                }
+                else {
+                    # 이전 형식의 세션에는 커서 정보가 없다. 복원을 추측하지 않는다.
+                    $stopRestore = [ordered]@{ cursor = "skipped-missing-state"; focus = "skipped-missing-state" }
+                    $stopFocusRestore = $stopRestore.focus
+                }
             }
             Stop-Process -Id $process.Id -Force
             $process.WaitForExit()
@@ -924,6 +927,7 @@ switch ($Action) {
             sessionRoot = $sessionRoot
             sessionRootExists = (Test-Path -LiteralPath $sessionRoot)
             focusRestore = $stopFocusRestore
+            restore = $stopRestore
             captureRoot = $captureRoot
             cleanedAtUtc = [DateTime]::UtcNow.ToString("o")
         }

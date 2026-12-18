@@ -31,11 +31,11 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
     // 실제 입력 포커스·키 입력을 거쳐 인코딩을 실행한다.
     reach(cx, "openssl-input");
     click_debug_element(cx, "openssl-input");
-    cx.simulate_keystrokes("P C F");
+    cx.simulate_keystrokes("T E S T");
     refresh(cx);
     assert_eq!(
         input.read_with(cx, |state, _| state.value().to_string()),
-        "PCF"
+        "TEST"
     );
     reach(cx, "openssl-encode");
     click_debug_element(cx, "openssl-encode");
@@ -53,7 +53,7 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
     assert!(cipher.starts_with("U2FsdGVkX1"));
     assert_eq!(
         crate::openssl_codec::decrypt(&cipher, "911").unwrap().0,
-        "PCF"
+        "TEST"
     );
     click_debug_element(cx, "openssl-output");
     // secondary-는 macOS에서 Cmd, 그 외에서 Ctrl이다. macOS에서는 ctrl-a가
@@ -76,7 +76,7 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
                 .read(cx)
                 .value()
                 .as_str(),
-            "PCF"
+            "TEST"
         );
         assert!(view.openssl.status.contains("SHA"));
     });
