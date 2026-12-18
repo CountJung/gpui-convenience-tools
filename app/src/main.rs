@@ -56,8 +56,7 @@ fn main() {
     }
 
     // ── 일반 GUI 앱 실행 ────────────────────────────────────────────────────
-    let app = Application::new();
-    app.run(move |cx| {
+    gpui_platform::application().run(move |cx| {
         gpui_component::init(cx);
         app::init_virtual_disk_keymap(cx);
 
@@ -128,7 +127,7 @@ fn main() {
                 cx.new(|cx| Root::new(view, window, cx))
             },
         )
-        .expect("failed to open main window");
+        .detach_and_log_err(cx);
 
         // --tray 플래그: 윈도우 생성 직후 트레이로 숨김
         #[cfg(target_os = "windows")]

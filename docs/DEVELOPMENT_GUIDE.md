@@ -331,7 +331,7 @@ flowchart LR
 
 ## GPUI 및 테마 기준
 
-- GPUI 0.2.2, gpui-component 0.5.1 호환 API만 사용한다.
+- GPUI 0.3.0, gpui-component 1.0.0 호환 API만 사용한다.
 - 색상은 반드시 `cx.theme().<토큰>` 방식으로 사용한다.
 - 하드코딩 색상값을 사용하지 않는다.
 - 의미 기반 토큰 매핑을 유지한다.
@@ -448,11 +448,11 @@ flowchart LR
 - 조회 순서: `mcp_context7_resolve-library-id`로 라이브러리 ID 확인 → `mcp_context7_query-docs`로 특정 API 문서 조회.
 - 라이브러리 버전이 명시된 경우 `/org/project/version` 형식 ID를 사용한다.
 - 주요 라이브러리 참조:
-  - gpui-component: `/longbridge/gpui-component` (현재 버전 0.5.1)
+  - gpui-component: `/longbridge/gpui-component` (현재 버전 1.0.0)
   - GPUI 프레임워크: gpui 관련 API는 gpui-component 문서에서 함께 조회
   - windows-sys: Windows Win32 API 사용 전 함수/상수 이름 확인
 - mcp_context7에서 확인한 API 패턴이 실제 빌드 결과와 다를 경우, 로컬 크레이트 소스(`~/.cargo/registry`)를 직접 확인하여 최종 판단한다.
-  context7 문서는 main 브랜치 기준이라 0.5.1과 다를 수 있으므로, 시그니처 확인은 로컬 소스가 우선이다.
+  context7 문서는 main 브랜치 기준이라 1.0.0과 다를 수 있으므로, 시그니처 확인은 로컬 소스가 우선이다.
 
 ## 검증 및 완료 보고 기준
 

@@ -51,7 +51,7 @@ use virtual_disk_ops::VirtualDiskSession;
 
 use gpui::{
     div, px, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Render, ScrollHandle, StatefulInteractiveElement, Styled, Subscription, Timer, Window,
+    Render, ScrollHandle, StatefulInteractiveElement, Styled, Subscription, Window,
     WindowControlArea,
 };
 use gpui_component::{
@@ -59,9 +59,9 @@ use gpui_component::{
     input::InputState,
     notification::NotificationType,
     resizable::{h_resizable, resizable_panel, ResizableState},
-    scroll::{Scrollbar, ScrollbarShow},
+    scroll::{Scrollbar, ScrollbarMode},
     theme::ActiveTheme,
-    v_flex, PixelsExt, VirtualListScrollHandle, TITLE_BAR_HEIGHT,
+    v_flex, VirtualListScrollHandle, TITLE_BAR_HEIGHT,
 };
 use std::{
     collections::BTreeSet,
@@ -564,7 +564,7 @@ impl Render for AppRoot {
                                             .bottom_0()
                                             .child(
                                                 Scrollbar::vertical(&content_scroll)
-                                                    .scrollbar_show(ScrollbarShow::Always),
+                                                    .mode(ScrollbarMode::Always),
                                             ),
                                     )
                             }

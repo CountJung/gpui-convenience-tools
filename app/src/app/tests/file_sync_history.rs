@@ -45,7 +45,7 @@ fn file_sync_renders_recent_history_with_result_counts_and_duration(cx: &mut Tes
 
         if height == 480.0 {
             let max_scroll =
-                cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().height);
+                cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().y);
             assert!(
                 max_scroll > px(0.0),
                 "history should overflow the compact page"

@@ -242,23 +242,18 @@ impl AppRoot {
     /// 백그라운드 채널에 새 이벤트가 있을 때 GPUI 렌더 루프를 깨운다.
     pub(super) fn start_event_refresh_loop(cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| loop {
-            Timer::after(Duration::from_millis(200)).await;
+            cx.background_executor().timer(Duration::from_millis(200)).await;
             let Some(this) = this.upgrade() else {
                 break;
             };
-            if this
-                .update(cx, |this, cx| {
-                    this.tick_process_monitor(cx);
-                    this.tick_clipboard(cx);
-                    this.tick_launcher(cx);
-                    if !this.event_rx.is_empty() {
-                        cx.notify();
-                    }
-                })
-                .is_err()
-            {
-                break;
-            }
+            this.update(cx, |this, cx| {
+                this.tick_process_monitor(cx);
+                this.tick_clipboard(cx);
+                this.tick_launcher(cx);
+                if !this.event_rx.is_empty() {
+                    cx.notify();
+                }
+            });
         })
         .detach();
     }

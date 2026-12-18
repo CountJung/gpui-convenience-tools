@@ -100,7 +100,7 @@ fn process_monitor_same_name_rows_wrap_copy_and_cancel_at_minimum(cx: &mut TestA
             let selected = root.process_monitor.selected.as_ref().unwrap();
             assert_eq!(selected.name, "worker.exe");
             assert_eq!(selected.identity, row.identity);
-            assert!(root.process_monitor.scroll.max_offset().height > collapsed_scroll.height);
+            assert!(root.process_monitor.scroll.max_offset().y > collapsed_scroll.y);
         });
         let path = cx.debug_bounds("process-selected-path").unwrap();
         let pid = cx.debug_bounds("process-selected-pid").unwrap();

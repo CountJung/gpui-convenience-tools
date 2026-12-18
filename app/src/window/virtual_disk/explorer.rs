@@ -18,10 +18,10 @@ use gpui::{
 };
 use gpui_component::{
     h_flex,
-    scroll::{Scrollbar, ScrollbarShow},
+    scroll::{Scrollbar, ScrollbarMode},
     theme::ActiveTheme,
     tooltip::Tooltip,
-    v_flex, PixelsExt,
+    v_flex,
 };
 
 const NAME_MIN: f32 = 140.;
@@ -50,8 +50,8 @@ pub(super) fn render_directory_card(this: &mut AppRoot, cx: &mut Context<AppRoot
         .w_full()
         .min_w_0()
         .min_h_0()
-        .on_click(cx.listener(move |_this, _event, window, _cx| {
-            window.focus(&explorer_focus_handle);
+        .on_click(cx.listener(move |_this, _event, window, cx| {
+            window.focus(&explorer_focus_handle, cx);
         }))
         .child(resizable_split(
             "virtual-disk-explorer",
@@ -77,8 +77,8 @@ pub(super) fn render_directory_card(this: &mut AppRoot, cx: &mut Context<AppRoot
         .id("virtual-disk-directory-focus")
         .on_click({
             let click_focus_handle = focus_handle.clone();
-            cx.listener(move |_this, _event, window, _cx| {
-                window.focus(&click_focus_handle);
+            cx.listener(move |_this, _event, window, cx| {
+                window.focus(&click_focus_handle, cx);
             })
         })
         .on_action(cx.listener(|this, _: &CopySelected, window, cx| {
@@ -467,7 +467,7 @@ fn render_directory_entries(
                     .py_1()
                     .id(("virtual-disk-entry", index))
                     .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
-                        window.focus(&row_focus_handle);
+                        window.focus(&row_focus_handle, cx);
                         if is_directory && event.click_count() >= 2 {
                             this.enter_virtual_disk_directory(index, cx);
                         } else {
@@ -536,8 +536,8 @@ fn render_directory_entries(
 
     let list_focus_handle = focus_handle.clone();
     let entries = entries.id("virtual-disk-entry-list").on_click(cx.listener(
-        move |_this, _event, window, _cx| {
-            window.focus(&list_focus_handle);
+        move |_this, _event, window, cx| {
+            window.focus(&list_focus_handle, cx);
         },
     ));
     let handle = this.virtual_disk.entries_scroll_handle.clone();
@@ -559,7 +559,7 @@ fn render_directory_entries(
             div()
                 .absolute()
                 .inset_0()
-                .child(Scrollbar::new(&handle).scrollbar_show(ScrollbarShow::Always)),
+                .child(Scrollbar::new(&handle).mode(ScrollbarMode::Always)),
         )
         .into_any_element()
 }

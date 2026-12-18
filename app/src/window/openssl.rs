@@ -4,7 +4,12 @@ use crate::app::AppRoot;
 use gpui::{
     div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
 };
-use gpui_component::{h_flex, input::Input, theme::ActiveTheme, v_flex};
+use gpui_component::{
+    h_flex,
+    input::{Input, Textarea},
+    theme::ActiveTheme,
+    v_flex,
+};
 
 pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>) -> AnyElement {
     this.ensure_openssl_inputs(window, cx);
@@ -51,7 +56,7 @@ pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>
             .child("기존 PCF 호환용입니다. 인증되지 않은 CBC/레거시 키 유도 방식이므로 새 보안 설계용으로 사용하지 마세요."))
         .child(div().child("입력 · 평문 32 KiB / Base64 암호문 64 KiB (UTF-8)"))
         .child(div().debug_selector(|| "openssl-input".into()).w_full().min_w_0()
-            .child(Input::new(input).h(px(124.0))))
+            .child(Textarea::new(input).h(px(124.0))))
         .child(h_flex().w_full().min_w_0().gap_2().flex_wrap()
             .child(div().debug_selector(|| "openssl-encode".into()).child(
                 ui::action_button("openssl-encode-button", "인코딩 (암호화)", Size::Md, ButtonStyle::primary(cx),
@@ -66,7 +71,7 @@ pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>
             .child(if state.status.is_empty() { "입력과 결과는 저장·로그 기록하지 않습니다.".to_string() } else { state.status.clone() }))
         .child(div().child("결과 · 선택 후 Ctrl+C로 복사 (편집 가능)"))
         .child(div().debug_selector(|| "openssl-output".into()).w_full().min_w_0()
-            .child(Input::new(output).h(px(124.0))))
+            .child(Textarea::new(output).h(px(124.0))))
         .child(div().text_sm().text_color(muted).child("Salt는 매번 무작위라 같은 입력도 암호문은 달라집니다. 복호화 결과로 호환성을 확인하세요."));
     super::scroll_pane("openssl-page", &state.scroll, content.into_any_element())
 }

@@ -62,7 +62,7 @@ pub(super) fn render(this: &AppRoot, cx: &mut Context<AppRoot>) -> AnyElement {
                 .px_2()
                 .py_1()
                 .rounded_md()
-                .bg(theme.list)
+                .bg(theme.colors.list)
                 .child(
                     v_flex()
                         .flex_1()

@@ -421,7 +421,7 @@ fn service_viewport_keeps_scroll_local_at_supported_sizes(cx: &mut TestAppContex
             assert!(left.size.width >= glyphs, "{left:?} < {glyphs:?}");
             let actions = cx.debug_bounds("service-row-0-actions").unwrap();
             assert!(actions.origin.x >= viewport.origin.x && actions.right() <= viewport.right());
-            let limit = horizontal.max_offset().width;
+            let limit = horizontal.max_offset().x;
             assert!(limit > px(0.));
             cx.simulate_event(ScrollWheelEvent {
                 position: viewport.center(),
@@ -653,7 +653,7 @@ fn sidebar_wheel_scroll_reaches_last_navigation_item(cx: &mut TestAppContext) {
         "sidebar viewport should stay below the title bar and inside the window: {viewport:?}"
     );
     let max_scroll_height =
-        cx.update(|_, app| view.read(app).sidebar_scroll_handle.max_offset().height);
+        cx.update(|_, app| view.read(app).sidebar_scroll_handle.max_offset().y);
 
     // Windows는 Win32 전용 패널까지 포함해 이 크기에서 반드시 넘친다.
     // 비Windows는 전용 메뉴가 빠져 넘치지 않을 수 있으므로, 이 단언은

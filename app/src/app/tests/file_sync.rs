@@ -71,7 +71,7 @@ fn file_sync_unified_page_uses_full_width_and_scrolls_to_last_record(cx: &mut Te
         "File Sync sections should fill the viewport width within page padding: \
          viewport={viewport:?}, jobs={job_card:?}"
     );
-    let max_scroll = cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().height);
+    let max_scroll = cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().y);
     assert!(
         max_scroll > px(0.0),
         "compact unified File Sync page should overflow"

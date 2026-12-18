@@ -1,6 +1,6 @@
 //! PCF 호환 변환의 입력·실행·설정 저장. 작업 텍스트는 메모리에만 둔다.
 use gpui::{AppContext, Context, Entity, ScrollHandle, Subscription, Window};
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
 
 use super::AppRoot;
 use crate::config::{update_config, OpenSslConfig};
@@ -9,9 +9,9 @@ use crate::config::{update_config, OpenSslConfig};
 pub(crate) struct OpenSslState {
     pub config: OpenSslConfig,
     pub passphrase: Option<Entity<InputState>>,
-    pub input: Option<Entity<InputState>>,
+    pub input: Option<Entity<TextareaState>>,
     input_subscription: Option<Subscription>,
-    pub output: Option<Entity<InputState>>,
+    pub output: Option<Entity<TextareaState>>,
     pub status: String,
     pub failed: bool,
     pub save_error: bool,
@@ -54,8 +54,7 @@ impl AppRoot {
             self.openssl.passphrase = Some(passphrase);
         }
         let input = cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .rows(5)
                 .placeholder("평문 또는 Salted__ 형식의 Base64 암호문을 입력하세요")
         });
@@ -76,8 +75,7 @@ impl AppRoot {
     fn clear_openssl_result(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // set_value는 undo 이력을 지우지 않는다. 위젯을 교체해 과거 결과 복원을 막는다.
         self.openssl.output = Some(cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .rows(5)
                 .placeholder("변환 결과 · 선택 후 Ctrl+C로 복사")
         }));

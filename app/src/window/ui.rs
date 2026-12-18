@@ -122,7 +122,7 @@ impl ButtonStyle {
     pub fn neutral(cx: &App) -> Self {
         let t = cx.theme();
         Self {
-            bg: t.list,
+            bg: t.colors.list,
             fg: t.foreground,
             border: Some(t.border),
             hover: Some(t.secondary_hover),
@@ -235,7 +235,7 @@ pub fn stat_tile(label: impl Into<SharedString>, value: impl Into<SharedString>,
         .rounded_md()
         .px_3()
         .py_3()
-        .bg(t.list)
+        .bg(t.colors.list)
         .border_1()
         .border_color(t.border)
         .child(
@@ -320,7 +320,7 @@ pub fn choice_chip(
     let (bg, fg, border) = if selected {
         (t.primary, t.primary_foreground, t.primary_hover)
     } else {
-        (t.list, t.foreground, t.border)
+        (t.colors.list, t.foreground, t.border)
     };
     let hover = t.secondary_hover;
 
