@@ -679,7 +679,7 @@ mod tests {
             .write(true)
             .open(&path)
             .unwrap()
-            .set_len(2048)
+            .set_len(2049)
             .unwrap();
 
         let mut buffer = [0u8; 1];
@@ -700,6 +700,14 @@ mod tests {
             .unwrap()
             .write_all(b"Z")
             .unwrap();
+        // 같은 크기 쓰기만으로는 파일시스템 mtime 해상도(특히 Windows)에
+        // 따라 수정 시각이 그대로일 수 있어, mtime을 명시적으로 민다.
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        filetime::set_file_mtime(
+            &path,
+            filetime::FileTime::from_system_time(modified + std::time::Duration::from_secs(2)),
+        )
+        .unwrap();
 
         let mut buffer = [0u8; 1];
         assert!(matches!(

@@ -14,7 +14,7 @@ use std::{
 };
 
 use gpui::{
-    actions, App, AppContext, Context, Entity, KeyBinding, PathPromptOptions, Timer, Window,
+    actions, App, AppContext, Context, Entity, KeyBinding, PathPromptOptions, Window,
 };
 use gpui_component::{input::InputEvent, input::InputState, notification::NotificationType};
 
@@ -143,7 +143,7 @@ impl AppRoot {
 
         self.virtual_disk.copy.validation_auto_copy_scheduled = true;
         cx.spawn_in(window, async move |this, cx| {
-            Timer::after(std::time::Duration::from_millis(500)).await;
+            cx.background_executor().timer(std::time::Duration::from_millis(500)).await;
             let _ = this.update_in(cx, |this, window, cx| {
                 this.virtual_disk.validation_auto_copy_requested = false;
                 this.start_virtual_disk_copy(window, cx);
@@ -312,7 +312,7 @@ impl AppRoot {
         });
         if let Some(delay_ms) = self.virtual_disk.copy.validation_cancel_after_ms.take() {
             cx.spawn_in(window, async move |this, cx| {
-                Timer::after(std::time::Duration::from_millis(delay_ms)).await;
+                cx.background_executor().timer(std::time::Duration::from_millis(delay_ms)).await;
                 let _ = this.update_in(cx, |this, window, cx| {
                     if this.virtual_disk.copy.progress.is_some() {
                         this.stop_virtual_disk_copy(window, cx);

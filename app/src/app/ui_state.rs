@@ -10,7 +10,10 @@ use crate::sync::browse::BrowseEntry;
 use crate::sync::SyncFailure;
 use crate::sync_history::SyncHistoryEntry;
 use gpui::{Entity, ScrollHandle};
-use gpui_component::{input::InputState, VirtualListScrollHandle};
+use gpui_component::{
+    input::{InputState, TextareaState},
+    VirtualListScrollHandle,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -78,7 +81,7 @@ pub struct SyncState {
     pub(crate) name_input: Option<Entity<InputState>>,
     pub(crate) source_input: Option<Entity<InputState>>,
     pub(crate) target_input: Option<Entity<InputState>>,
-    pub(crate) exclude_input: Option<Entity<InputState>>,
+    pub(crate) exclude_input: Option<Entity<TextareaState>>,
     pub(crate) browse_source: String,
     pub(crate) browse_relative: PathBuf,
     pub(crate) browse_entries: Vec<BrowseEntry>,

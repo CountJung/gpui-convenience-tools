@@ -63,7 +63,7 @@ pub(super) fn render(this: &AppRoot, cx: &mut Context<AppRoot>) -> AnyElement {
                     .px_2()
                     .py_1()
                     .rounded_md()
-                    .bg(theme.list)
+                    .bg(theme.colors.list)
                     .child(ui::badge(display.status, tone, ui::Size::Sm, cx))
                     .child(
                         v_flex()

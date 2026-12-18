@@ -56,11 +56,13 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
         "PCF"
     );
     click_debug_element(cx, "openssl-output");
-    cx.simulate_keystrokes("ctrl-a ctrl-c");
+    // secondary-는 macOS에서 Cmd, 그 외에서 Ctrl이다. macOS에서는 ctrl-a가
+    // 줄 처음으로 이동하고 ctrl-c/ctrl-v/ctrl-z는 복사·붙여넣기·실행취소가 아니다.
+    cx.simulate_keystrokes("secondary-a secondary-c");
     assert_eq!(cx.read_from_clipboard().unwrap().text().unwrap(), cipher);
     reach(cx, "openssl-input");
     click_debug_element(cx, "openssl-input");
-    cx.simulate_keystrokes("ctrl-a ctrl-v");
+    cx.simulate_keystrokes("secondary-a secondary-v");
     refresh(cx);
     reach(cx, "openssl-decode");
     click_debug_element(cx, "openssl-decode");
@@ -91,13 +93,23 @@ fn openssl_buttons_transform_validate_and_clear_text(cx: &mut TestAppContext) {
     });
     for widget in inputs {
         cx.update(|window, cx| widget.update(cx, |state, cx| state.focus(window, cx)));
-        cx.simulate_keystrokes("ctrl-z ctrl-y");
+        cx.simulate_keystrokes("secondary-z");
+        assert!(
+            widget.read_with(cx, |state, _| state.value().is_empty()),
+            "undo must not resurrect cleared text"
+        );
+        // 다시 실행은 macOS에서 Cmd+Shift+Z, 그 외에서는 Ctrl+Y다.
+        cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+            "secondary-shift-z"
+        } else {
+            "ctrl-y"
+        });
         assert!(widget.read_with(cx, |state, _| state.value().is_empty()));
     }
     let input = view.read_with(cx, |view, _| view.openssl.input.clone().unwrap());
     cx.update(|window, cx| input.update(cx, |state, cx| state.set_value(cipher, window, cx)));
     cx.update(|window, cx| {
-        passphrase.update(cx, |state, cx| state.set_value("wrong-code", window, cx))
+        passphrase.update(cx, |state, cx| state.replace_all("wrong-code", window, cx))
     });
     refresh(cx);
     reach(cx, "openssl-decode");

@@ -71,7 +71,7 @@ fn file_sync_unified_page_uses_full_width_and_scrolls_to_last_record(cx: &mut Te
         "File Sync sections should fill the viewport width within page padding: \
          viewport={viewport:?}, jobs={job_card:?}"
     );
-    let max_scroll = cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().height);
+    let max_scroll = cx.update(|_, app| view.read(app).sync.page_scroll.max_offset().y);
     assert!(
         max_scroll > px(0.0),
         "compact unified File Sync page should overflow"
@@ -539,7 +539,10 @@ fn background_sync_event_wakes_render_without_additional_user_input(cx: &mut Tes
     })
     .expect("background event should enter the channel");
 
-    std::thread::sleep(Duration::from_millis(300));
+    // background executor 타이머는 결정적 시계 기준이라 실제 sleep으로는 진행되지 않는다.
+    cx.cx
+        .background_executor
+        .advance_clock(Duration::from_millis(300));
     cx.run_until_parked();
     assert!(
         wake_observed.get(),

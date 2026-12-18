@@ -2,6 +2,14 @@ use super::*;
 
 static DATA_DIR_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// 한 테스트가 패닉해도 락 오염이 나머지 격리 테스트로 연쇄되지 않게 복구한다.
+/// 보호 대상은 환경변수뿐이고, 각 테스트가 자기 디렉터리로 다시 설정하므로 안전하다.
+fn lock_data_dir() -> std::sync::MutexGuard<'static, ()> {
+    DATA_DIR_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 pub(crate) struct IsolatedDataDir {
     previous: Option<std::ffi::OsString>,
     path: PathBuf,
@@ -10,9 +18,7 @@ pub(crate) struct IsolatedDataDir {
 
 impl IsolatedDataDir {
     pub(crate) fn new(name: &str) -> Self {
-        let lock = DATA_DIR_LOCK
-            .lock()
-            .expect("lock isolated config environment");
+        let lock = lock_data_dir();
         let path =
             std::env::temp_dir().join(format!("gct-config-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
@@ -187,7 +193,7 @@ fn isolated_override_keeps_settings_path_outside_the_executable_directory() {
 
 #[test]
 fn normal_runtime_path_uses_settings_json_next_to_the_executable() {
-    let _lock = DATA_DIR_LOCK.lock().expect("lock config environment");
+    let _lock = lock_data_dir();
     let previous = std::env::var_os(DATA_DIR_ENV);
     std::env::remove_var(DATA_DIR_ENV);
 

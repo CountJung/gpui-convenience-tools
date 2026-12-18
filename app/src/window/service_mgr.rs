@@ -11,7 +11,7 @@ use gpui::{
 use gpui_component::{
     h_flex,
     input::Input,
-    scroll::{Scrollbar, ScrollbarShow},
+    scroll::{Scrollbar, ScrollbarMode},
     theme::ActiveTheme,
     v_flex, v_virtual_list,
 };
@@ -415,7 +415,7 @@ fn render_service_list(
                     .right_0()
                     .bottom(px(12.))
                     .w(px(12.))
-                    .child(Scrollbar::vertical(&svc_scroll).scrollbar_show(ScrollbarShow::Always)),
+                    .child(Scrollbar::vertical(&svc_scroll).mode(ScrollbarMode::Always)),
             )
             .child(
                 div()
@@ -426,7 +426,7 @@ fn render_service_list(
                     .h(px(12.))
                     .child(
                         Scrollbar::horizontal(&this.services.horizontal)
-                            .scrollbar_show(ScrollbarShow::Always),
+                            .mode(ScrollbarMode::Always),
                     ),
             ),
     );
@@ -471,7 +471,7 @@ fn render_view_settings(this: &mut AppRoot, cx: &mut Context<AppRoot>) -> AnyEle
                 .bg(if is_selected {
                     theme.primary
                 } else {
-                    theme.list
+                    theme.colors.list
                 })
                 .border_1()
                 .border_color(if is_selected {

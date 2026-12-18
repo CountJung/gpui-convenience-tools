@@ -20,7 +20,17 @@ fn temp_dir(name: &str) -> PathBuf {
     ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("temp dir");
-    dir
+    // macOS 임시 경로는 /var→/private/var 심링크 아래에 있어, 대상 경로의
+    // 링크 검사가 fixture 조상에서 걸린다. 제품 정책은 그대로 두고 fixture만
+    // 실제 경로로 정규화한다. Windows canonicalize는 \\?\ 접두사를 붙이므로 제외.
+    #[cfg(windows)]
+    {
+        dir
+    }
+    #[cfg(not(windows))]
+    {
+        fs::canonicalize(&dir).expect("canonical temp dir")
+    }
 }
 
 fn job(source: &Path, target: &Path) -> SyncJob {

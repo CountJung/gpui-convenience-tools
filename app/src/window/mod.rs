@@ -21,7 +21,7 @@ use gpui::{
 };
 use gpui_component::{
     resizable::{h_resizable, resizable_panel, ResizableState},
-    scroll::{Scrollbar, ScrollbarShow},
+    scroll::{Scrollbar, ScrollbarMode},
 };
 
 pub const SETTINGS_PANE_MIN_WIDTH: Pixels = gpui::px(300.0);
@@ -143,7 +143,7 @@ pub fn scroll_pane(id: &'static str, handle: &ScrollHandle, content: AnyElement)
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .child(Scrollbar::vertical(handle).scrollbar_show(ScrollbarShow::Always)),
+                .child(Scrollbar::vertical(handle).mode(ScrollbarMode::Always)),
         )
         .into_any_element()
 }

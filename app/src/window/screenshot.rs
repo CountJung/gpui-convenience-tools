@@ -299,6 +299,7 @@ fn preview(this: &AppRoot, window: &Window, cx: &mut Context<AppRoot>) -> AnyEle
                         );
                         if let Err(error) = window.paint_image(
                             image_bounds,
+                            image_bounds,
                             Default::default(),
                             image.clone(),
                             0,

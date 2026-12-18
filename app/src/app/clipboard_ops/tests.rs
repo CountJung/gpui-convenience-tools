@@ -122,7 +122,7 @@ fn clipboard_ui_search_select_copy_pin_delete_and_clear(cx: &mut TestAppContext)
         assert!(this.clipboard.history.entries[0].pinned)
     });
     let search = view.read_with(cx, |this, _| this.clipboard.search.clone().unwrap());
-    cx.update(|window, cx| search.update(cx, |input, cx| input.set_value("ALPHA", window, cx)));
+    cx.update(|window, cx| search.update(cx, |input, cx| input.replace_all("ALPHA", window, cx)));
     refresh(cx);
     view.read_with(cx, |this, _| {
         let ids: Vec<_> = this

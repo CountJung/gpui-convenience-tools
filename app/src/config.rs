@@ -255,10 +255,15 @@ impl SyncJob {
         if !self.name.trim().is_empty() {
             return self.name.clone();
         }
-        PathBuf::from(&self.source)
-            .file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.to_string())
+        // config를 다른 OS에서 열어도(예: Windows 경로를 macOS에서) 폴더명이
+        // 보이도록 두 구분자를 모두 나눈다. PathBuf::file_name은 실행 OS의
+        // 구분자만 인식해 반대쪽 경로를 통째로 반환한다.
+        self.source
+            .trim_end_matches(['/', '\\'])
+            .rsplit(['/', '\\'])
+            .next()
+            .filter(|name| !name.is_empty())
+            .map(|name| name.to_string())
             .unwrap_or_else(|| self.source.clone())
     }
 }

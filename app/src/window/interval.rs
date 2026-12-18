@@ -140,7 +140,7 @@ fn render_preset_list(
     let theme = cx.theme();
     let muted_fg = theme.muted_foreground;
     let border = theme.border;
-    let list_bg = theme.list;
+    let list_bg = theme.colors.list;
     let fg = theme.foreground;
     let danger = theme.danger;
 

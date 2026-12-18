@@ -4,7 +4,7 @@
 //! 첫 렌더 시점에 지연 생성한다.
 
 use gpui::{AppContext, Context, Entity, Window};
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
 
 use super::AppRoot;
 
@@ -109,8 +109,7 @@ impl AppRoot {
                 .default_value(job.target.clone())
         });
         let exclude = cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .placeholder("예: **/*.tmp")
                 .default_value(job.exclude_patterns.join("\n"))
         });

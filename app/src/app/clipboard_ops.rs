@@ -12,7 +12,7 @@ use gpui::{
     AppContext, ClipboardItem, Context, Entity, Image, ImageFormat, ScrollHandle, Subscription,
     Window,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
 use std::{
     collections::HashMap,
     sync::Arc,
@@ -33,7 +33,7 @@ pub(crate) struct ClipboardState {
     pub failed: bool,
     pub scroll: ScrollHandle,
     pub search: Option<Entity<InputState>>,
-    pub exclusions: Option<Entity<InputState>>,
+    pub exclusions: Option<Entity<TextareaState>>,
     pub limits: Option<Entity<InputState>>,
     pub query: String,
     pub selected: Option<u64>,
@@ -136,8 +136,7 @@ impl AppRoot {
         self.clipboard.subscriptions.push(subscription);
         self.clipboard.search = Some(search);
         let exclusions = cx.new(|cx| {
-            InputState::new(window, cx)
-                .multi_line(true)
+            TextareaState::new(window, cx)
                 .rows(2)
                 .placeholder("제외 문구 · 한 줄에 하나 · 대소문자 구분 없음")
                 .default_value(self.clipboard.config.excluded_phrases.join("\n"))

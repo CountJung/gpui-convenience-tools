@@ -65,8 +65,22 @@ impl GuestFileSource for FixtureSource {
     }
 }
 
+/// macOS 임시 경로는 /var→/private/var 심링크 아래에 있어 호스트 링크 검사가
+/// fixture 조상에서 걸린다. 제품 정책은 그대로 두고 fixture만 실제 경로로
+/// 정규화한다. Windows canonicalize는 \\?\ 접두사를 붙이므로 제외한다.
+fn canonical_fixture_dir(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        path
+    }
+    #[cfg(not(windows))]
+    {
+        fs::canonicalize(&path).expect("canonical fixture dir")
+    }
+}
+
 fn policy(max_path_units: usize) -> HostPathPolicy {
-    HostPathPolicy::new(std::env::temp_dir(), max_path_units).unwrap()
+    HostPathPolicy::new(canonical_fixture_dir(std::env::temp_dir()), max_path_units).unwrap()
 }
 
 fn directory(path: &str) -> GuestFileEntry {
@@ -112,7 +126,7 @@ fn test_destination(name: &str) -> PathBuf {
         std::process::id()
     ));
     fs::create_dir_all(&destination).unwrap();
-    destination
+    canonical_fixture_dir(destination)
 }
 
 fn engine(destination: &Path, collision_policy: CollisionPolicy) -> GuestCopyEngine {

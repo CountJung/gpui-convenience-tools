@@ -10,7 +10,13 @@ use gpui::{
     div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window,
 };
-use gpui_component::{h_flex, input::Input, progress::Progress, theme::ActiveTheme, v_flex};
+use gpui_component::{
+    h_flex,
+    input::{Input, Textarea},
+    progress::Progress,
+    theme::ActiveTheme,
+    v_flex,
+};
 
 use crate::app::{AppRoot, IntervalTarget};
 use crate::config::{SymlinkMode, WatchMode};
@@ -125,7 +131,7 @@ fn render_status_bar(this: &mut AppRoot, cx: &mut Context<AppRoot>) -> AnyElemen
             div()
                 .debug_selector(|| "file-sync-progress-bar".to_string())
                 .w_full()
-                .child(Progress::new().h(px(6.0)).value(percent)),
+                .child(Progress::new("file-sync-progress").h(px(6.0)).value(percent)),
         );
     }
 
@@ -192,7 +198,7 @@ fn render_job_list(this: &mut AppRoot, cx: &mut Context<AppRoot>) -> AnyElement 
                     .cursor_pointer()
                     .border_b_1()
                     .border_color(border)
-                    .bg(if is_selected { theme.list_active } else { card })
+                    .bg(if is_selected { theme.colors.list_active } else { card })
                     .hover(|s| s.bg(theme.secondary_hover))
                     .on_click(cx.listener(move |this, _ev, window, cx| {
                         this.select_sync_job(ix, window, cx);
@@ -554,7 +560,7 @@ fn render_job_settings(
                                 .w_full()
                                 .min_w_0()
                                 .children(exclude_input.as_ref().map(|input| {
-                                    Input::new(input).h(px(96.0))
+                                    Textarea::new(input).h(px(96.0))
                                 })),
                         )
                         .child(div().text_color(muted_fg).child(
@@ -597,7 +603,7 @@ fn render_failures(this: &mut AppRoot, cx: &mut Context<AppRoot>) -> AnyElement 
                     .px_2()
                     .py_1()
                     .rounded_md()
-                    .bg(theme.list)
+                    .bg(theme.colors.list)
                     .child(
                         v_flex()
                             .flex_1()
@@ -612,7 +618,7 @@ fn render_failures(this: &mut AppRoot, cx: &mut Context<AppRoot>) -> AnyElement 
                             .px_2()
                             .py_1()
                             .cursor_pointer()
-                            .bg(if suppressed { theme.muted } else { theme.list })
+                            .bg(if suppressed { theme.muted } else { theme.colors.list })
                             .border_1()
                             .border_color(border)
                             .text_color(if suppressed { muted_fg } else { fg })

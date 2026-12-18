@@ -5,7 +5,12 @@ use gpui::{
     div, img, px, AnyElement, Context, InteractiveElement, IntoElement, ObjectFit, ParentElement,
     Styled, StyledImage, Window,
 };
-use gpui_component::{h_flex, input::Input, theme::ActiveTheme, v_flex};
+use gpui_component::{
+    h_flex,
+    input::{Input, Textarea},
+    theme::ActiveTheme,
+    v_flex,
+};
 
 pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>) -> AnyElement {
     this.ensure_clipboard_inputs(window, cx);
@@ -259,7 +264,7 @@ pub fn render(this: &mut AppRoot, window: &mut Window, cx: &mut Context<AppRoot>
                 .debug_selector(|| "clipboard-exclusions".into())
                 .w_full()
                 .min_w_0()
-                .child(Input::new(exclusions)),
+                .child(Textarea::new(exclusions)),
         );
     }
     content = content
