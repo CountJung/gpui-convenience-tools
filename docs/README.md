@@ -1,33 +1,23 @@
 # gpui-convenience-tools
 
-## 프로젝트 문서
-
-문서 정본은 모두 이 `docs/` 디렉터리에 둔다. 루트에는 에이전트 진입점인 `AGENTS.md`와
-`CLAUDE.md`만 남기며, 두 파일은 공통 내용을 복사하지 않고 아래 문서를 참조한다.
-
-| 문서 | 역할 |
-| --- | --- |
-| [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | 공통 개발·아키텍처·검증 규칙의 단일 정본 |
-| [MASTER_PLAN.md](MASTER_PLAN.md) | 현재 단계와 완료 이력 진입점 |
-| [PROJECT_MAP.md](PROJECT_MAP.md) | 실제 구조·줄 수·공용 유틸 지도 |
-| [VERIFICATION.md](VERIFICATION.md) | E2E 사용법과 열린 작업의 검증 게이트 |
-| [TODO.md](TODO.md) | 고유 작업 ID가 있는 미완료 대기열 |
-| [TEST_FIXTURES.md](TEST_FIXTURES.md) | 합성 VDI fixture와 검증 데이터 계약 |
-| [VIRTUAL_DISK_BACKENDS.md](VIRTUAL_DISK_BACKENDS.md) | VirtualBox 오프라인 전용 파일 접근 결정과 미채택 검토 이력 |
-
-완료 단계 상세는 [구현 이력](IMPLEMENTATION_HISTORY.md), 지난 명령·수치·해시와 미검증
-경계는 [검증 결과 기록](VERIFICATION_RECORDS.md)으로 연결한다. 기존 제목의 과거 상태를
-현재 대기열로 해석하지 않는다. 작업 시작 시 위 문서를 전부 읽지 않고 관련 절만 고른다.
-
-협업 에이전트 역할 정본은 `.github/agents/`에 있으며, Claude와 Codex 실행 환경은 각각
-`.claude/agents/`와 `.codex/agents/`의 얇은 어댑터를 사용한다. 공통 역할 경계와 호출 흐름은
-`DEVELOPMENT_GUIDE.md`의 「협업 에이전트」를 참조한다.
-
 **Rust + GPUI 기반 다용도 데스크탑 보조 도구 모음.**
 
 하나의 앱 안에 서로 독립적인 편의 기능을 패널 단위로 모아 두는 것이 이 프로젝트의 목적이다.
 개별 기능이 아니라 **편의 기능을 담는 그릇**이 정체성이므로, 새 기능은 기존 기능과 얽히지 않는
 독립 패널로 추가된다.
+
+## 다운로드
+
+[최신 릴리즈](https://github.com/CountJung/gpui-convenience-tools/releases/latest)에서 받는다.
+
+| 플랫폼 | 파일 | 비고 |
+| --- | --- | --- |
+| Windows | `gpui-convenience-tools.msi` | 설치 관리자 (권장) |
+| Windows | `gpui-convenience-tools.exe` | 설치 없이 실행하는 단일 파일 |
+| macOS | `gpui-convenience-tools-<버전>-universal.dmg` | Apple Silicon · Intel 공용. 서명하지 않은 빌드라 [첫 실행 안내](#macos-첫-실행-중요)를 따른다 |
+
+macOS에서는 Windows 전용 기능(웹뷰 광고 차단·서비스 관리·자동 시작)이 빠진다.
+자세한 범위는 [macOS 지원 범위](#macos-지원-범위)를 참조한다.
 
 ## 편의 기능
 
@@ -115,6 +105,29 @@ flowchart TB
 하단 footer에 둔다. 결과 상세는 footer 위 보조 오버레이로 표시해 목록의 할당 높이를 유지한다.
 검증 기록은 [VERIFICATION.md](VERIFICATION.md#vde-026-workspace-evidence),
 남은 OS 파일 선택·취소 확인은 [TODO.md](TODO.md)를 참조한다.
+
+## 프로젝트 문서
+
+문서 정본은 모두 이 `docs/` 디렉터리에 둔다. 루트에는 에이전트 진입점인 `AGENTS.md`와
+`CLAUDE.md`만 남기며, 두 파일은 공통 내용을 복사하지 않고 아래 문서를 참조한다.
+
+| 문서 | 역할 |
+| --- | --- |
+| [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | 공통 개발·아키텍처·검증 규칙의 단일 정본 |
+| [MASTER_PLAN.md](MASTER_PLAN.md) | 현재 단계와 완료 이력 진입점 |
+| [PROJECT_MAP.md](PROJECT_MAP.md) | 실제 구조·줄 수·공용 유틸 지도 |
+| [VERIFICATION.md](VERIFICATION.md) | E2E 사용법과 열린 작업의 검증 게이트 |
+| [TODO.md](TODO.md) | 고유 작업 ID가 있는 미완료 대기열 |
+| [TEST_FIXTURES.md](TEST_FIXTURES.md) | 합성 VDI fixture와 검증 데이터 계약 |
+| [VIRTUAL_DISK_BACKENDS.md](VIRTUAL_DISK_BACKENDS.md) | VirtualBox 오프라인 전용 파일 접근 결정과 미채택 검토 이력 |
+
+완료 단계 상세는 [구현 이력](IMPLEMENTATION_HISTORY.md), 지난 명령·수치·해시와 미검증
+경계는 [검증 결과 기록](VERIFICATION_RECORDS.md)으로 연결한다. 기존 제목의 과거 상태를
+현재 대기열로 해석하지 않는다. 작업 시작 시 위 문서를 전부 읽지 않고 관련 절만 고른다.
+
+협업 에이전트 역할 정본은 `.github/agents/`에 있으며, Claude와 Codex 실행 환경은 각각
+`.claude/agents/`와 `.codex/agents/`의 얇은 어댑터를 사용한다. 공통 역할 경계와 호출 흐름은
+`DEVELOPMENT_GUIDE.md`의 「협업 에이전트」를 참조한다.
 
 ## 요구 사항
 
