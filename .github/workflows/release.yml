@@ -73,7 +73,16 @@ jobs:
       - name: Cargo test
         run: cargo test -p gpui-convenience-tools
 
+      # 테스트용 debug 산출물은 패키징에 쓰지 않으므로 러너 디스크를 비워 둔다.
+      - name: Free debug build artifacts
+        run: |
+          df -h .
+          rm -rf target/debug
+          df -h .
+
       - name: Build app bundle and DMG
+        env:
+          GCT_CLEAN_INTERMEDIATE: "1"
         run: bash installer/macos/build-app.sh "${{ github.ref_name }}"
 
       - name: Stage artifacts

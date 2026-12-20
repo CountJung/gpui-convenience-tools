@@ -33,9 +33,19 @@ jobs:
       - name: Cargo test
         run: cargo test -p gpui-convenience-tools -- --nocapture
 
+      # check·test가 만든 debug 산출물은 패키징에 쓰지 않으므로 두 타깃 릴리즈
+      # 빌드 전에 지워 러너 디스크 여유를 남긴다. 전후 df는 디스크 문제 진단용이다.
+      - name: Free debug build artifacts
+        run: |
+          df -h .
+          rm -rf target/debug
+          df -h .
+
       # 패키징 스크립트(유니버설 lipo · Info.plist · ad-hoc 서명 · DMG)까지 매번
       # 돌려서 릴리즈 때 처음 실패하는 일이 없게 한다.
       - name: Build app bundle and DMG
+        env:
+          GCT_CLEAN_INTERMEDIATE: "1"
         run: bash installer/macos/build-app.sh
 
       - name: Upload app bundle
