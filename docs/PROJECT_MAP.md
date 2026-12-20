@@ -457,9 +457,9 @@ VDI 연결 픽스처 `loaded_virtual_disk_root`는 `virtual_disk.rs`에서 탐�
 | `scripts/Start-DesktopVisualValidation.ps1` | 126 | manifest 해시 검증 후 단일 임시 데이터 루트 격리 프로세스·세션 파일 생성과 실패 롤백 |
 | `scripts/Stop-DesktopVisualValidation.ps1` | 75 | 기록된 검증 PID·시작 시각과 작업 전용 임시 루트만 검증 후 정리 |
 | `.vscode/tasks.json` | 111 | IDE 전용 검증, Claude 로컬 시각 세션, ChatGPT 데스크톱 인계 준비 작업 |
-| `installer/macos/build-app.sh` | 155 | macOS 유니버설 `.app` 번들·ad-hoc 서명·DMG 생성 (macOS에서만 실행). `GCT_CLEAN_INTERMEDIATE=1`이면 lipo 뒤 타깃별 중간 산출물 정리, DMG 임시 볼륨 크기 명시 |
+| `installer/macos/build-app.sh` | 156 | macOS 유니버설 `.app` 번들·ad-hoc 서명·DMG 생성 (macOS에서만 실행). `GCT_CLEAN_INTERMEDIATE=1`이면 lipo 뒤 타깃별 중간 산출물 정리, DMG 임시 볼륨 크기 명시(hdiutil 자동 추정 부족으로 인한 `No space left on device` 방지) |
 | `.github/workflows/release.yml` | 149 | `v*` 태그 → Windows·macOS 병렬 빌드 후 단일 Release 생성 |
-| `.github/workflows/macos-build.yml` | 57 | push/PR마다 macOS check·test·패키징 — 비Windows cfg 경로의 **유일한** 검증 지점. 패키징 전 debug·타깃별 산출물을 지워 러너 디스크 부족을 막는다 |
+| `.github/workflows/macos-build.yml` | 57 | push/PR마다 macOS check·test·패키징 — 비Windows cfg 경로의 **유일한** 검증 지점. 패키징 전 debug·타깃별 산출물을 지워 디스크 여유를 남긴다 |
 
 > UX-002의 최종 `Get-Content` 실측에서 `Invoke-ClaudeVisualCheck.ps1` 본체는 937줄이다.
 > 입력 상태·복원 함수는 `visual-validation/DesktopInputState.ps1`, 합성 PNG 시드의 파일 검증·복사는

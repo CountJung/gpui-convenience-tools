@@ -33,8 +33,8 @@ jobs:
       - name: Cargo test
         run: cargo test -p gpui-convenience-tools -- --nocapture
 
-      # check·test가 만든 debug 산출물은 패키징에 쓰지 않는다. 이어지는 두 타깃
-      # 릴리즈 빌드와 DMG 생성이 러너 디스크를 다 쓰지 않도록 먼저 지운다.
+      # check·test가 만든 debug 산출물은 패키징에 쓰지 않으므로 두 타깃 릴리즈
+      # 빌드 전에 지워 러너 디스크 여유를 남긴다. 전후 df는 디스크 문제 진단용이다.
       - name: Free debug build artifacts
         run: |
           df -h .

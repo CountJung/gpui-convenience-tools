@@ -507,7 +507,7 @@ bash installer/macos/build-app.sh
 
 - **`windows-build.yml`** — `main`/`master` push 및 PR에서 `cargo check` → `cargo test` → 릴리즈 빌드
 - **`macos-build.yml`** — 같은 트리거로 macOS에서 `cargo check` → `cargo test` → 앱 번들·DMG 패키징
-  (러너 디스크 부족을 막기 위해 패키징 전에 debug·타깃별 중간 산출물을 지운다)
+  (패키징 전에 debug·타깃별 중간 산출물을 지우고, DMG 임시 볼륨 크기를 명시해 `hdiutil` 공간 부족 실패를 막는다)
 - **`release.yml`** — `v*` 태그 push 시 Windows와 macOS를 각각 빌드해 **하나의 GitHub Release**에 첨부
 
 ```bash
