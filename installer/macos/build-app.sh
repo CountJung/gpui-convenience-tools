@@ -75,6 +75,17 @@ lipo -create \
 chmod +x "$macos_dir/$APP_NAME"
 lipo -info "$macos_dir/$APP_NAME"
 
+# ── 중간 산출물 정리(선택) ───────────────────────────────────────────────────
+# 유니버설 바이너리를 앱 번들에 넣은 뒤에는 타깃별 산출물이 필요 없으므로,
+# `GCT_CLEAN_INTERMEDIATE=1`(CI)일 때 지워 러너 디스크 여유를 남긴다.
+# 로컬 빌드는 기본값(유지)으로 증분 빌드를 살린다.
+if [[ "${GCT_CLEAN_INTERMEDIATE:-0}" == "1" ]]; then
+    echo "==> 타깃별 중간 산출물 정리"
+    df -h . || true
+    rm -rf target/aarch64-apple-darwin target/x86_64-apple-darwin
+    df -h . || true
+fi
+
 # ── Info.plist ───────────────────────────────────────────────────────────────
 cat > "$app_dir/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -120,10 +131,20 @@ cp -R "$app_dir" "$dmg_root/"
 # 드래그 앤 드롭 설치를 위해 응용 프로그램 폴더 별칭을 넣는다.
 ln -s /Applications "$dmg_root/Applications"
 
-echo "==> DMG 생성"
+# hdiutil의 -srcfolder 자동 크기 추정이 모자라면 임시 볼륨에 복사하다가
+# `No space left on device`로 실패한다. 2026-12-18 macos-build 연속 실패의 원인이며,
+# 당시 러너 디스크는 90GB 이상 남아 있었다(2026-12-20 PR #2 df 실측).
+# 원본 크기에 20%와 32MB를 더해 명시한다.
+# 최종 UDZO 이미지는 압축되므로 여유분이 결과물 크기를 키우지 않는다.
+src_mb="$(du -sm "$dmg_root" | cut -f1)"
+dmg_mb=$(( src_mb + src_mb / 5 + 32 ))
+
+echo "==> DMG 생성 (원본 ${src_mb}MB, 임시 볼륨 ${dmg_mb}MB)"
+df -h . || true
 hdiutil create \
     -volname "$APP_NAME" \
     -srcfolder "$dmg_root" \
+    -size "${dmg_mb}m" \
     -ov -format UDZO \
     "$dmg_path"
 
